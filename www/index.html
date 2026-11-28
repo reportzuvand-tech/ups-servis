@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="az">
 <head>
-<script>/*ZSUPD-BOOT*/window.ZS_BUILD=2026112725;window.ZS_APP="ups";(function(){
+<script>/*ZSUPD-BOOT*/window.ZS_BUILD=2026112901;window.ZS_APP="ups";(function(){
 /* installed app (phone APK / Windows): if a newer version was downloaded with "Yenilə", run that one instead of the built-in file */
 var K="zsupd."+ZS_APP;try{var L=location;if(!(L.protocol==="file:"||window.Capacitor||(L.hostname==="localhost"&&!L.port)))return;
 if(/[?&]zsorig=1/.test(L.search)||sessionStorage.getItem(K+".off"))return;var v=+localStorage.getItem(K+".v")||0;
@@ -2859,7 +2859,7 @@ async function devPdfs(r,L){r=realOf(r);if((typeof CFG!=="undefined"&&CFG.hub)||
   try{for(const d of ds){const sn=String(d.info.sn).trim(),r2=Object.assign({},r,{devices:[d]});
       ps.innerHTML=paperHTML(r2,null,L);fitPaper();
       const pdf=await makePdf(r2,L,()=>{}),name=fname(r,"pdf").replace(/\.pdf$/,"_"+sn.replace(/[\\/:*?"<>|\s]+/g,"-").slice(0,40)+".pdf");
-      await api("pdf_dev",{id:r.id,sn,client:r.cl.name,payer:r.cl.payer||"",name,data:await blobToB64(pdf.output("blob"))});n++}}
+      let ov="";try{ov=analyzeReport(r2).overall||""}catch(e){}await api("pdf_dev",{id:r.id,sn,ov,client:r.cl.name,payer:r.cl.payer||"",name,data:await blobToB64(pdf.output("blob"))});n++}}
   finally{try{const c=state.cur;if(c&&$("#ps")){$("#ps").innerHTML=paperHTML(c,null,state.plang||"az");fitPaper()}}catch(e){}}
   return n}
 /* after approval the report's PDF goes to the server, so the accountant can take it in Satış və Anbar */
