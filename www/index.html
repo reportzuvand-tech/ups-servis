@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="az">
 <head>
-<script>/*ZSUPD-BOOT*/window.ZS_BUILD=2026112903;window.ZS_APP="ups";(function(){
+<script>/*ZSUPD-BOOT*/window.ZS_BUILD=2026112904;window.ZS_APP="ups";(function(){
 /* installed app (phone APK / Windows): if a newer version was downloaded with "Yenilə", run that one instead of the built-in file */
 var K="zsupd."+ZS_APP;try{var L=location;if(!(L.protocol==="file:"||window.Capacitor||(L.hostname==="localhost"&&!L.port)))return;
 if(/[?&]zsorig=1/.test(L.search)||sessionStorage.getItem(K+".off"))return;var v=+localStorage.getItem(K+".v")||0;
@@ -817,7 +817,8 @@ window.ZSQRST=(function(){let O=null,R=null,busy=false;
   const BK="zsbulk."+(window.ZS_BUILD||0);const bdoneSet=()=>{try{return new Set(JSON.parse(localStorage.getItem(BK)||"[]"))}catch(e){return new Set()}};
   function bdone(id){try{const s=bdoneSet();s.add(id);localStorage.setItem(BK,JSON.stringify([...s]))}catch(e){}}
   async function bulk(){if(mBusy)return;const days=+(g("qrbP")&&g("qrbP").value||0),cut=days?new Date(Date.now()-days*864e5).toISOString().slice(0,10):"",done=bdoneSet();
-    const L=Object.values(state.remote||{}).filter(s=>s&&s.appr&&!done.has(s.id)&&(!cut||String(s.date||"").slice(0,10)>=cut)).sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))).map(s=>({id:s.id,repno:s.repno||"",full:true,devs:(s.devn||1)>1?["*"]:[],appr:true}));
+    let all;try{try{toast("Hesabatların siyahısı serverdən alınır…",20000)}catch(e){}all=(await O.api("qr_all",{})).items||[]}catch(e){try{toast("Siyahı alınmadı: "+(e&&e.message||e),8000)}catch(x){}return}
+    const L=all.filter(s=>s&&!done.has(s.id)&&(!cut||String(s.date||"")>=cut));
     if(!L.length){try{toast("Yenilənəcək hesabat qalmayıb")}catch(e){}return}
     if(!confirm(L.length+" hesabatın PDF-i bu kompüterdə yenidən hazırlanıb serverə yüklənəcək (təxminən "+Math.ceil(L.length*6/60)+" dəq.). Bu müddətdə proqramı bağlamayın. Davam edilsin?"))return;
     await run(L)}
