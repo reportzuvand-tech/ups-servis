@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="az">
 <head>
-<script>/*ZSUPD-BOOT*/window.ZS_BUILD=2026112901;window.ZS_APP="ups";(function(){
+<script>/*ZSUPD-BOOT*/window.ZS_BUILD=2026112902;window.ZS_APP="ups";(function(){
 /* installed app (phone APK / Windows): if a newer version was downloaded with "Yenilə", run that one instead of the built-in file */
 var K="zsupd."+ZS_APP;try{var L=location;if(!(L.protocol==="file:"||window.Capacitor||(L.hostname==="localhost"&&!L.port)))return;
 if(/[?&]zsorig=1/.test(L.search)||sessionStorage.getItem(K+".off"))return;var v=+localStorage.getItem(K+".v")||0;
@@ -995,6 +995,8 @@ window.ZSBT=(function(){const C={},AGE=5*60e3;
     if(k)Object.values(state.reports||{}).forEach(x=>{x=realOf(x);if(!x||x.sample||x.id===r.id||!Array.isArray(x.devices)||!apprOk(x))return;
       const j=x.devices.findIndex(dd=>hasBat(dd)&&K(snOf(dd))===k);if(j<0)return;const p=pointOf(x,j);if(p&&p.n)M[x.id]=p});
     const me=pointOf(r,i);if(me&&me.n){me.cur=1;M[r.id]=me}
+    /* a report dated earlier than later services must not show them: only this report and the services made before (or on) its date */
+    {const cd=String(r.svc&&r.svc.date||"").slice(0,10);if(cd)Object.keys(M).forEach(id=>{const p=M[id];if(p&&!p.cur&&p.d&&String(p.d).slice(0,10)>cd)delete M[id]})}
     const B=d.bat||{};return btEval(Object.values(M),{warn:B.warn,fail:B.fail,inst:typeof batInstEff==="function"?batInstEff(B):B.inst})}
   async function load(sn,force){const k=K(sn);if(!k||typeof hasServer!=="function"||!hasServer()||navigator.onLine===false)return false;
     if(!force&&C[k]&&Date.now()-C[k].at<AGE)return false;
