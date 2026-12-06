@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="az">
 <head>
-<script>/*ZSUPD-BOOT*/window.ZS_BUILD=2026120508;window.ZS_APP="ups";(function(){
+<script>/*ZSUPD-BOOT*/window.ZS_BUILD=2026120509;window.ZS_APP="ups";(function(){
 /* installed app (phone APK / Windows): if a newer version was downloaded with "Yenilə", run that one instead of the built-in file */
 var K="zsupd."+ZS_APP;try{var L=location;if(!(L.protocol==="file:"||window.Capacitor||(L.hostname==="localhost"&&!L.port)))return;
 if(/[?&]zsorig=1/.test(L.search)||sessionStorage.getItem(K+".off"))return;var v=+localStorage.getItem(K+".v")||0;
@@ -2923,7 +2923,7 @@ async function apprPdf(id){try{toast("PDF mühasib üçün serverə hazırlanır
     if(!state.rep||realOf(state.rep).id!==id||!$("#paper"))throw new Error("view");
     const r=state.cur,pdf=await makePdf(r,"az",()=>{}),blob=pdf.output("blob"),name=fname(r,"pdf");
     const res=await api("pdf",{id,client:realOf(r).cl.name,payer:realOf(r).cl.payer||"",name,data:await blobToB64(blob)});
-    if(state.remote[id])state.remote[id].pdf=res.url;const l=$("#pdfLink");if(l){l.href=res.url;l.hidden=false}
+    if(state.remote[id])state.remote[id].pdf=res.url;const l=$("#pdfLink");if(l&&L==="az"){l.href=res.url;l.hidden=false}
     toast("PDF serverə yükləndi — mühasib Satış və Anbarda görür");
     try{if(await devPdfs(r,"az"))toast("Hər cihazın öz PDF-i də yükləndi (QR üçün)")}catch(e){}}
   catch(e){toast("Təsdiqlənmiş hesabatın PDF-i serverə yüklənmədi — “PDF hazırla” düyməsini basın",8000)}}
@@ -3695,10 +3695,10 @@ async function exportPdf(){const btn=$("#bPdf");btn.disabled=true;btn.textConten
     await saveFile(name,blob,cfolder(r),root,SUB_REP,{id:realOf(r).id,k:"rep"});
     if((LS.get("ups.pdfdrive")||(realOf(r).appr&&realOf(r).appr.at))&&hasServer()&&!r.sample){btn.textContent="Serverə yüklənir…";
       try{await sync();if(state.pending.has(r.id))throw new Error("pending");
-        const res=await api("pdf",{id:r.id,client:r.cl.name,payer:r.cl.payer||"",name,data:await blobToB64(blob)});
-        if(state.remote[r.id])state.remote[r.id].pdf=res.url;const l=$("#pdfLink");if(l){l.href=res.url;l.hidden=false}
+        const res=await api(L!=="az"?"pdf_lang":"pdf",Object.assign({id:r.id,client:r.cl.name,payer:r.cl.payer||"",name,data:await blobToB64(blob)},L!=="az"?{lang:L,sn:""}:{}));
+        if(L==="az"&&state.remote[r.id])state.remote[r.id].pdf=res.url;const l=$("#pdfLink");if(l){l.href=res.url;l.hidden=false}
         toast("PDF Drive-a da yükləndi");
-        if(realOf(r).devices.length>1){btn.textContent="Cihazların PDF-i…";try{if(await devPdfs(r,L))toast("Hər cihazın öz PDF-i də yükləndi (QR üçün)")}catch(e){toast("Cihazların ayrıca PDF-i yüklənmədi")}}}
+        if(L==="az"&&realOf(r).devices.length>1){btn.textContent="Cihazların PDF-i…";try{if(await devPdfs(r,L))toast("Hər cihazın öz PDF-i də yükləndi (QR üçün)")}catch(e){toast("Cihazların ayrıca PDF-i yüklənmədi")}}}
       catch(e){toast("PDF Drive-a yüklənmədi (internet?)")}}}
   catch(e){if(window.zsPdfFail)zsPdfFail("PDF",e);else toast("PDF yaratmaq alınmadı")}
   btn.disabled=false;btn.textContent="PDF hazırla"}
