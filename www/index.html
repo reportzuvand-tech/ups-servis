@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="az">
 <head>
-<script>/*ZSUPD-BOOT*/window.ZS_BUILD=2026120505;window.ZS_APP="ups";(function(){
+<script>/*ZSUPD-BOOT*/window.ZS_BUILD=2026120506;window.ZS_APP="ups";(function(){
 /* installed app (phone APK / Windows): if a newer version was downloaded with "Yenilə", run that one instead of the built-in file */
 var K="zsupd."+ZS_APP;try{var L=location;if(!(L.protocol==="file:"||window.Capacitor||(L.hostname==="localhost"&&!L.port)))return;
 if(/[?&]zsorig=1/.test(L.search)||sessionStorage.getItem(K+".off"))return;var v=+localStorage.getItem(K+".v")||0;
@@ -1762,10 +1762,10 @@ const FRM={"[Company name]": "[Nom de la société]", "Report No.": "Rapport n°
 for(const k in FRX)if(!(k in FRM))FRM[k]=FRX[k];
 const frl=s=>{const e=(DICT.en||{})[s];return e==null?s:(FRM[e]??e)};
 const tx=s=>{s=String(s==null?"":s);return (PL!=="az"&&(DICT.en||{})[s]!=null)?tl(PL,s):ft(s)};
-const tl=(L,s)=>L==="az"?RNM(s):L==="fr"?frl(s):((DICT[L]||{})[s]??s);
+const tl=(L,s)=>{if(L==="az")return RNM(s);const e=(DICT.en||{})[s];if(e!=null){const o=L==="fr"?(FRM[e]??e):(DICT[L]||{})[s];if(o!=null)return o}return ftl(L,state.cur,s)};
 const t=s=>tl(PL,s);
 /* free text typed by the engineer: machine translation cached inside the report */
-const ftl=(L,r,s)=>{if(!s||L==="az")return s;const c=r&&r.tr&&r.tr[L];let o=(c&&c[s])||s;if(L==="fr"&&o!==s)o=o.replace(/\bmagazine\b/g,"journal").replace(/\bMagazine\b/g,"Journal");return o};
+const ftl=(L,r,s)=>{if(!s||L==="az")return s;const c=r&&r.tr&&r.tr[L];if(window.TLREC&&!(c&&c[s])&&typeof s==="string"&&s.length<400&&/[A-Za-zƏəİıÖöÜüÇçŞşĞğ]{3}/.test(s))TLREC.add(s);let o=(c&&c[s])||s;if(L==="fr"&&o!==s)o=o.replace(/\bmagazine\b/g,"journal").replace(/\bMagazine\b/g,"Journal");return o};
 const ft=s=>ftl(PL,state.cur,s);
 const RUPL=(x,a,b,c)=>{x=Math.abs(Math.floor(+x||0));const m=x%10,h=x%100;return m===1&&h!==11?a:m>=2&&m<=4&&(h<12||h>14)?b:c};
 const CT={
@@ -1834,7 +1834,7 @@ async function ensureLogFr(r){let any=false;const gt=async s=>{if(LGC[s]!=null)r
     if(fail===0){G.snaps.fr=S;any=true}}
   if(any)markDirty();return any}
 async function ensureTranslations(r,L){if(L==="az")return true;if(L==="fr")await ensureLogFr(r);
-  r.tr=r.tr||{};r.tr[L]=r.tr[L]||{};const need=freeTexts(r).filter(s=>!(s in r.tr[L])||(r.tr[L][s]===s&&/[A-Za-zƏəİıÖöÜüÇçŞşĞğ]{4}/.test(s)&&!LTRIED.has(L+"|"+s)));if(!need.length)return true;need.forEach(s=>LTRIED.add(L+"|"+s));
+  r.tr=r.tr||{};r.tr[L]=r.tr[L]||{};const F1=s=>!(s in r.tr[L])||(r.tr[L][s]===s&&/[A-Za-zƏəİıÖöÜüÇçŞşĞğ]{4}/.test(s)&&!LTRIED.has(L+"|"+s));let need=freeTexts(r).filter(F1);try{window.TLREC=new Set();paperHTML(r,null,L);need=[...new Set(need.concat([...TLREC]))].filter(F1)}catch(e){}finally{window.TLREC=null}if(!need.length)return true;need.forEach(s=>LTRIED.add(L+"|"+s));
   const direct=async()=>{let ok=0;for(const s of need){try{const rr=await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=az&tl="+encodeURIComponent(L)+"&dt=t&q="+encodeURIComponent(String(s).slice(0,4000)));const j=await rr.json();const o=(j[0]||[]).map(x=>x[0]).join("");if(o){r.tr[L][s]=o;ok++}}catch(e){}}if(ok)markDirty();return ok===need.length};
   if(hasServer()){try{const res=await api("translate",{texts:need,to:L});need.forEach((s,i)=>{if(res.out&&res.out[i]&&(res.out[i]!==s||!/[A-Za-zƏəİıÖöÜüÇçŞşĞğ]{4}/.test(s)))r.tr[L][s]=res.out[i]});markDirty();if(need.every(s=>r.tr[L][s]&&(r.tr[L][s]!==s||!/[A-Za-zƏəİıÖöÜüÇçŞşĞğ]{4}/.test(s))))return true}catch(e){}}
   if(await direct())return true;
@@ -3087,7 +3087,7 @@ let REPORT_TITLE="UPS TEXNİKİ SERVİS HESABATI";
 /* report blocks of the kind of service (installation checks, diagnostics, call-out, repair, hand-over list) */
 function xPaper(V,PF,head,kv,pc,tv,dash,W){const X=V.x||{},esc2=v=>esc(tx(v||"")),rowsOf=(L,items)=>items.map((c,j)=>[c,(L||[])[j]||{}]).filter(([,o])=>o.s&&o.s!=="Tətbiq olunmur");let h="";
   {const cr=cfRows(ZSTPL.cfDev(CUR_TYPE),X.cf);if(cr.length)h+=W(head("Əlavə məlumatlar")+kv(cr))}
-  const tbl=(title,L,items)=>{const R=rowsOf(L,items);return R.length?W(head(title)+`<table><tr><th>#</th><th style="text-align:left">${t("Yoxlanılan bənd")}</th><th>${t("Nəticə")}</th><th style="text-align:left">${t("Qeyd")}</th></tr>${R.map(([c,o],q)=>`<tr${o.s==="Nasaz"||o.s==="Uğursuz"||o.s==="Edilmədi"?' class="r-nasaz"':""}><td class="c">${q+1}</td><td>${esc(t(c))}</td><td class="c ${o.s==="Uğurlu"||o.s==="Edildi"?"p-ok":o.s==="Uğursuz"||o.s==="Nasaz"?"":o.s==="Edilmədi"?"p-bad":pc(o.s)}">${o.lb?esc(o.lb):tv(o.s)}</td><td>${esc2(o.n)}</td></tr>`).join("")}</table>`):""};
+  const tbl=(title,L,items)=>{const R=rowsOf(L,items);return R.length?W(head(title)+`<table><tr><th>#</th><th style="text-align:left">${t("Yoxlanılan bənd")}</th><th>${t("Nəticə")}</th><th style="text-align:left">${t("Qeyd")}</th></tr>${R.map(([c,o],q)=>`<tr${o.s==="Nasaz"||o.s==="Uğursuz"||o.s==="Edilmədi"?' class="r-nasaz"':""}><td class="c">${q+1}</td><td>${esc(t(c))}</td><td class="c ${o.s==="Uğurlu"||o.s==="Edildi"?"p-ok":o.s==="Uğursuz"||o.s==="Nasaz"?"":o.s==="Edilmədi"?"p-bad":pc(o.s)}">${o.lb?esc(tx(o.lb)):tv(o.s)}</td><td>${esc2(o.n)}</td></tr>`).join("")}</table>`):""};
   const txt=(rows)=>{const R=rows.filter(([,v])=>String(v||"").trim());return R.length?kv(R.map(([k,v])=>[[k,esc2(v).replace(/\n/g,"<br>")]])):""};
   if(PF==="inst"){const I=X.inst||{},LB=k=>INSTL(k).replace(/\s*\((kəsik, )?mm²\)|, A$/g,"").replace(/\s*\(kəsik, mm²\)/,""),un=(v,u)=>v&&(/^[\d\s.,x×*+\/-]+$/i.test(String(v))?v+" "+u:v);const info=[["Quraşdırma yeri",tx(I.place||"")],[LB("cin"),un(I.cin,"mm²")],[LB("cout"),un(I.cout,"mm²")],[LB("bin"),un(I.bin,"A")],[LB("bout"),un(I.bout,"A")],["Torpaqlama müqaviməti",I.earth&&I.earth+" Ω"]].filter(x=>x[1]);
     if(info.length){const rw=[];for(let q=0;q<info.length;q+=2)rw.push(info.slice(q,q+2).map(([k,v])=>[k,esc(v)]));h+=W(head("Quraşdırma məlumatları")+kv(rw))}
