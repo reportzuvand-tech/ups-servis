@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="az">
 <head>
-<script>/*ZSUPD-BOOT*/window.ZS_BUILD=2026120507;window.ZS_APP="ups";(function(){
+<script>/*ZSUPD-BOOT*/window.ZS_BUILD=2026120508;window.ZS_APP="ups";(function(){
 /* installed app (phone APK / Windows): if a newer version was downloaded with "Yenilə", run that one instead of the built-in file */
 var K="zsupd."+ZS_APP;try{var L=location;if(!(L.protocol==="file:"||window.Capacitor||(L.hostname==="localhost"&&!L.port)))return;
 if(/[?&]zsorig=1/.test(L.search)||sessionStorage.getItem(K+".off"))return;var v=+localStorage.getItem(K+".v")||0;
@@ -2793,7 +2793,7 @@ const SECTIONS={
   <div class="verdict ${A.cls}">${A.overall}<small>${multi?A.devs.length+" cihaz · ":""}${A.tested?`${A.tested} blok · ${A.rep} dəyişdirilməli · ${A.att} diqqət · `:(A.devs.some(x=>TYPES[x.d.type].hasBat)?"Akkumulyator ölçmələri yoxdur · ":"")}${outN} parametr norma xaricində · ${nasN} nasaz bənd</small></div>
   <div class="card" style="margin-top:12px"><h3>Avtomatik nəticə</h3>${A.devs.map(x=>x.a.C.length?`${multi?`<b>${x.i+1}. ${esc(TYPES[x.d.type].title)}${devName(x.d)?" — "+esc(devName(x.d)):""}</b>`:""}<ul class="concl">${x.a.C.map(c=>`<li>${esc(c)}</li>`).join("")}</ul>`:"").join("")||'<p class="note" style="margin:0">Məlumat daxil edildikcə nəticələr burada yaranır.</p>'}</div>
   ${sigCard()}${qaCard()}
-  <div class="actions" style="margin:4px 0 12px"><button class="btn pri" id="bPdf">PDF hazırla</button>${folderBtn("rep")}<button class="btn" id="bPrint">Çap et</button><button class="btn" id="bQrLbl" title="Cihazlara yapışdırmaq üçün loqolu QR etiketlər">🏷 QR etiketlər</button><button class="btn" id="bXls">Excel (.xlsx)</button>${["inst","upd"].includes(SVC_PROF(r))?'<button class="btn pri" id="bAct">Təhvil-təslim aktı (PDF)</button><button class="btn" id="bActW">Akt (Word)</button>'+folderBtn("act"):""}
+  <div class="actions" style="margin:4px 0 12px"><button class="btn pri" id="bPdf">PDF hazırla</button><button class="btn" id="bLangs" title="Hesabatı EN, RU və FR dillərinə tərcümə edib PDF kimi serverə yazır — QR oxunanda müştəri öz dilində açır">🌐 Bütün dillərdə yadda saxla</button>${folderBtn("rep")}<button class="btn" id="bPrint">Çap et</button><button class="btn" id="bQrLbl" title="Cihazlara yapışdırmaq üçün loqolu QR etiketlər">🏷 QR etiketlər</button><button class="btn" id="bXls">Excel (.xlsx)</button>${["inst","upd"].includes(SVC_PROF(r))?'<button class="btn pri" id="bAct">Təhvil-təslim aktı (PDF)</button><button class="btn" id="bActW">Akt (Word)</button>'+folderBtn("act"):""}
    <a class="btn" id="pdfLink" target="_blank" rel="noopener" href="${esc((state.remote[r.id]||{}).pdf||"")}" ${(state.remote[r.id]||{}).pdf?"":"hidden"} style="display:inline-flex;align-items:center;text-decoration:none">Drive-dakı PDF</a>
    ${canDelete(r)?`<button class="btn danger" id="bDel">${state.remote[r.id]?"Hesabatı sil (rəhbər)":"Qaralamanı sil"}</button>`:""}
    ${state.me.role==="admin"&&state.remote[r.id]?'<button class="btn" id="bHist">📜 Tarixçə və versiyalar</button>':""}
@@ -2869,7 +2869,7 @@ const AFTER={
    if(n){markDirty();$("#pasteBox").value="";renderProbe();renderGrid();toast(n+" blok dolduruldu")}else toast("Rəqəm tapılmadı: hər sətirdə ən azı iki qiymət olmalıdır")}},
  rep(){const ba=$("#bAct");if(ba)ba.onclick=exportAct;const bw=$("#bActW");if(bw)bw.onclick=exportActWord;const qp=$("#bQa");if(qp)qp.onclick=exportQa;const qw=$("#bQaW");if(qw)qw.onclick=exportQaWord;const qf=$("#bQaFill");if(qf)qf.onclick=()=>{const R0=realOf(state.rep);if(lockedRep(state.rep))return;R0.qa=R0.qa||{};if(String(R0.qa.body||"").trim()&&!confirm("Mətn hesabatdan yenidən yazılsın?"))return;R0.qa.body=qaBodyAuto(R0);markDirty();const y=window.scrollY;renderEditor();window.scrollTo(0,y)};const qt=$("#qaAtt");if(qt)qt.onchange=()=>{const R0=realOf(state.rep);R0.qa=R0.qa||{};R0.qa.att=qt.checked?"1":"0";markDirty()};AFTER.rep0()},
  rep0(){fitPaper();ensurePhotos(state.cur).then(n=>{if(n&&state.tab==="rep"){$("#ps").innerHTML=paperHTML(state.cur,null,state.plang||"az");fitPaper()}});
-  $("#bPdf").onclick=exportPdf;$("#bPrint").onclick=printReport;$("#bXls").onclick=exportXlsx;
+  $("#bPdf").onclick=exportPdf;if($("#bLangs"))$("#bLangs").onclick=saveAllLangs;$("#bPrint").onclick=printReport;$("#bXls").onclick=exportXlsx;
   ratingCard();bindAppr();
   document.querySelectorAll("[data-sign]").forEach(b=>b.onclick=()=>openSignPad(b.dataset.sign));
   document.querySelectorAll("[data-signlink]").forEach(b=>b.onclick=()=>sendSignLink(b.dataset.signlink,b));
@@ -3470,7 +3470,7 @@ async function buildPdf(paper,onPage){const PW=733,PH=Math.floor(PW*261/194),FIL
     return pdf}
   finally{host.remove()}}
 /* full report PDF (pages + header/footer on every page) — used by "PDF hazırla" and "Çap et" */
-async function makePdf(r,L,onPage){if(L!=="az"){try{await ensureTranslations(r,L)}catch(e){}}if(!window.html2pdf)throw new Error("lib");
+async function makePdf(r,L,onPage){if(L!=="az"){try{await ensureTranslations(r,L)}catch(e){}try{$("#ps").innerHTML=paperHTML(r,null,L);fitPaper()}catch(e){}}if(!window.html2pdf)throw new Error("lib");
   if(await ensurePhotos(r)){$("#ps").innerHTML=paperHTML(r,null,L);fitPaper()}
   const el=$("#paper");const sx=window.scrollX,sy=window.scrollY;window.scrollTo(0,0);let pdf;
   try{pdf=await buildPdf(el,onPage)}finally{window.scrollTo(sx,sy)}
@@ -3670,6 +3670,23 @@ function pdfAskDir(){return new Promise(res=>{const o=document.createElement("di
  o.querySelector("#arNo").onclick=()=>done(null);
  o.querySelector("#arPick").onclick=async()=>{try{done(await pickRoot())}catch(e){done(null)}};
  o.querySelector("#arOk").onclick=async()=>{try{let r=await getRoot();if(!r)r=await pickRoot();let p=await r.queryPermission({mode:"readwrite"});if(p!=="granted")p=await r.requestPermission({mode:"readwrite"});if(p!=="granted"){r=await pickRoot()}done(r)}catch(e){try{done(await pickRoot())}catch(e2){done(null)}}}})}
+async function saveAllLangs(){const btn=$("#bLangs");if(!btn||btn.disabled)return;
+  if(!hasServer()||state.cur.sample){toast("Bu düymə yalnız serverə qoşulu olanda işləyir");return}
+  const r=realOf(state.cur),keep=state.plang||"az",orig=btn.textContent,ok=[],bad=[];btn.disabled=true;
+  try{await flush();const ps=$("#ps"),hub=(typeof CFG!=="undefined"&&CFG.hub);
+    const devs=hub?[]:(r.devices||[]).filter(d=>d&&d.type!=="pq"&&String(d.info&&d.info.sn||"").trim());
+    for(const L of ["en","ru","fr"]){const U=L.toUpperCase();btn.textContent="🌐 "+U+" tərcümə…";
+      try{const tr=await ensureTranslations(state.cur,L);if(tr===false){bad.push(U);continue}
+        state.plang=L;ps.innerHTML=paperHTML(state.cur,null,L);fitPaper();btn.textContent="🌐 "+U+" PDF…";
+        const base=fname(r,"pdf").replace(/\.pdf$/,"_"+U),pdf=await makePdf(state.cur,L,()=>{});
+        await api("pdf_lang",{id:r.id,lang:L,sn:"",client:r.cl.name,payer:r.cl.payer||"",name:base+".pdf",data:await blobToB64(pdf.output("blob"))});
+        if(devs.length>1||(devs.length===1&&(r.devices||[]).length>1))for(const d of devs){const sn=String(d.info.sn).trim(),r2=Object.assign({},r,{devices:[d]});
+          ps.innerHTML=paperHTML(r2,null,L);fitPaper();const p2=await makePdf(r2,L,()=>{});
+          await api("pdf_lang",{id:r.id,lang:L,sn,client:r.cl.name,payer:r.cl.payer||"",name:base+"_"+sn.replace(/[\\/:*?"<>|\s]+/g,"-").slice(0,40)+".pdf",data:await blobToB64(p2.output("blob"))})}
+        ok.push(U)}catch(e){bad.push(U)}}
+    toast(ok.length?"Yadda saxlanıldı: "+ok.join(", ")+(bad.length?" · alınmadı: "+bad.join(", ")+" (internet?)":"")+" — QR oxunanda müştəri öz dilində açacaq":"Tərcümə alınmadı — internet bağlantısını yoxlayın",7000)}
+  finally{state.plang=keep;try{ps0()}catch(e){}btn.disabled=false;btn.textContent=orig}
+  function ps0(){const c=state.cur;if(c&&$("#ps")){$("#ps").innerHTML=paperHTML(c,null,state.plang||"az");fitPaper()}}}
 async function exportPdf(){const btn=$("#bPdf");btn.disabled=true;btn.textContent="Qovluq yoxlanılır…";const __pf=1;let root=null;try{root=await Promise.race([prepareFolder(),new Promise(res=>setTimeout(()=>res(null),6000))])}catch(e){root=null}try{await flush()}catch(e){}btn.textContent="PDF hazırlanır…";const r=state.cur;
   try{const L=state.plang||"az";
     const pdf=await makePdf(r,L,(i,n)=>{btn.textContent="PDF hazırlanır… "+i+"/"+n});
