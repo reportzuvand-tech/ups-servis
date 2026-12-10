@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="az">
 <head>
-<script>/*ZSUPD-BOOT*/window.ZS_BUILD=2026120801;window.ZS_APP="ups";(function(){
+<script>/*ZSUPD-BOOT*/window.ZS_BUILD=2026121101;window.ZS_APP="ups";(function(){
 /* installed app (phone APK / Windows): if a newer version was downloaded with "Yenilə", run that one instead of the built-in file */
 var K="zsupd."+ZS_APP;try{var L=location;if(!(L.protocol==="file:"||window.Capacitor||(L.hostname==="localhost"&&!L.port)))return;
 if(/[?&]zsorig=1/.test(L.search)||sessionStorage.getItem(K+".off"))return;var v=+localStorage.getItem(K+".v")||0;
@@ -1559,8 +1559,8 @@ const nkHas=(hay,q)=>{const H=nk(hay),W=nk(q).split(" ").filter(Boolean);return 
 const ownerOf=r=>{r=realOf(r)||{};return String(r.creator||(state.remote[r.id]||{}).creator||"").trim()};
 /* someone else's report: a worker may look at it, but changes go into a new report of their own (the manager edits everything) */
 const foreignRep=r=>{if(!r||realOf(r).sample||!hasServer()||state.me.role==="admin")return false;const o=ownerOf(r);return !!o&&!!state.me.name&&nameKey(o)!==nameKey(state.me.name)};
-const SVP=[["rep","Hesabat yazmaq və doldurmaq"],["view","“Təsdiqlənmiş” və “Hamısı” bölmələrini görmək, PDF yükləmək (dəyişmədən)"],["appr","Təsdiq və tapşırıq vermək (servis müdiri)"],["plan","Servis cədvəli"],["parts","Dəyişdirilmiş detallar siyahısı"],["staff","İşçi paneli və mükafat hesablanması"],["hr","Davamiyyət və icazələr (hamının qeydini görmək, qeyd etmək, icazə təsdiqləmək)"],["salary","Maaş hesablaması, avans və cərimələr"],["cust","Müştərilər və cihazlar"],["pay","Borclar və ödənişlər"],["stats","Statistika"]];
-const SV_POS=[["Servis mühəndisi",["rep","plan","parts"]],["Servis müdiri",["rep","view","appr","plan","parts","staff","hr","cust","stats"]],["Mühasib",["view","staff","pay","stats","parts","hr","salary"]],["Anbardar",["view","parts"]]];
+const SVP=[["rep","Hesabat yazmaq və doldurmaq"],["view","“Təsdiqlənmiş” və “Hamısı” bölmələrini görmək, PDF yükləmək (dəyişmədən)"],["appr","Təsdiq və tapşırıq vermək (servis müdiri)"],["plan","Servis cədvəli"],["parts","Dəyişdirilmiş detallar siyahısı"],["staff","İşçi paneli və mükafat hesablanması"],["power","⚡ Güc hesablama (UPS, akkumulyator və kabel hesabı)"],["cust","Müştərilər və cihazlar"],["pay","Borclar və ödənişlər"],["stats","Statistika"]];
+const SV_POS=[["Servis mühəndisi",["rep","plan","parts"]],["Servis müdiri",["rep","view","appr","plan","parts","staff","power","cust","stats"]],["Mühasib",["view","staff","pay","stats","parts"]],["Anbardar",["view","parts"]]];
 function svPerms(){if(state.me.role==="admin"||!hasServer())return SVP.map(x=>x[0]);
   if(typeof CFG!=="undefined"&&CFG.hub){const P=state.me.perms||["servis"],o=[];if(P.includes("servis"))o.push("rep");if(P.includes("tesdiq"))o.push("appr");P.forEach(m=>{if(/^sv_/.test(m))o.push(m.slice(3))});if(!P.some(m=>/^sv_/.test(m))&&o.includes("rep"))o.push("plan","parts");return o}
   return Array.isArray(state.me.sv)?state.me.sv:["rep","plan","parts"]}
@@ -2932,7 +2932,7 @@ SECTIONS.ups=function(){const T=TYPES[CUR_TYPE],R=state.rep;
    <button class="btn" id="dupDev">⧉ Bu cihazı kopyala</button></div>`;
   /* where the device stands: branch / building / floor / room (shown on the report and used by Satış for per-branch prices) */
   const locCard=`<div class="card"><h3>Yerləşdiyi yer və yoxlama tarixi</h3>${fld("loc","Filial / bina / mərtəbə / otaq",{list:locList(),ph:"məs. Nərimanov filialı, 2-ci mərtəbə, server otağı",note:"Müştərinin hansı filialında və hansı otaqda yerləşir — hesabatda cihaz məlumatlarında göstərilir."})}${fld("ddate","Bu cihazın yoxlama tarixi",{date:1,note:"Cihazlar müxtəlif günlərdə yoxlanıbsa yazın. Boş qalsa: digər cihazlara tarix yazılıbsa, “Servis” bölməsindəki tarix götürülür; heç bir cihaza yazılmayıbsa, hesabatda ayrıca göstərilmir."})}</div>`;
-  return locCard+body+(CUR_TYPE==="ups"?logCard():"")+parCard+dupCard+(R.devices.length>1?`<div class="card"><button class="btn sm danger" id="rmDev">Bu cihazı hesabatdan çıxar</button><div id="rmConf" hidden><p style="margin:0 0 8px"><b>${state.di+1}-ci cihaz və onun bütün ölçmələri bu hesabatdan silinsin?</b></p><div class="actions"><button class="btn danger" id="rmYes">Bəli, çıxar</button><button class="btn" id="rmNo">Ləğv et</button></div></div></div>`:"")};
+  return locCard+body+(CUR_TYPE==="ups"?logCard()+(window.pcalcCard?pcalcCard():""):"")+parCard+dupCard+(R.devices.length>1?`<div class="card"><button class="btn sm danger" id="rmDev">Bu cihazı hesabatdan çıxar</button><div id="rmConf" hidden><p style="margin:0 0 8px"><b>${state.di+1}-ci cihaz və onun bütün ölçmələri bu hesabatdan silinsin?</b></p><div class="actions"><button class="btn danger" id="rmYes">Bəli, çıxar</button><button class="btn" id="rmNo">Ləğv et</button></div></div></div>`:"")};
 const AFTER={
  upd(){const rr=()=>{markDirty();const y=window.scrollY;renderEditor();window.scrollTo(0,y)};const P=()=>(state.cur.parts=state.cur.parts||[]);
   const a=$("#addUpd");if(a)a.onclick=()=>{P().push({kind:"",name:"",code:"",qty:"1",oldsn:"",newsn:"",warr:"",note:""});rr()};
@@ -2961,7 +2961,7 @@ const AFTER={
   document.querySelectorAll("img[data-pid]").forEach(async im=>{const p=(V.photos||[]).find(x=>x.id===im.dataset.pid);if(!p)return;const d=await photoData(p);if(d)im.src=d;else im.alt="Şəkil yüklənmədi (internet?)"});
   document.querySelectorAll("[data-phdel]").forEach(b=>b.onclick=()=>{if(b.dataset.confirm!=="1"){b.dataset.confirm="1";b.textContent="Silinsin?";return}V.photos.splice(+b.dataset.phdel,1);markDirty();const y=window.scrollY;renderEditor();window.scrollTo(0,y)});
   document.querySelectorAll("[data-phmove]").forEach(b=>b.onclick=()=>{const i=+b.dataset.phmove,j=i+(+b.dataset.dir);const P=V.photos;[P[i],P[j]]=[P[j],P[i]];markDirty();const y=window.scrollY;renderEditor();window.scrollTo(0,y)})},
- ups(){bindLog();const dp=$("#dupDev");if(dp)dp.onclick=()=>{const n=state.di+1;dupDevice(state.di);toast("Cihaz "+n+" kopyalandı → Cihaz "+(n+1)+". Seriya № və fərqli məlumatları yazın.");renderEditor();window.scrollTo(0,0)};
+ ups(){bindLog();if(window.bindPcalc)bindPcalc();const dp=$("#dupDev");if(dp)dp.onclick=()=>{const n=state.di+1;dupDevice(state.di);toast("Cihaz "+n+" kopyalandı → Cihaz "+(n+1)+". Seriya № və fərqli məlumatları yazın.");renderEditor();window.scrollTo(0,0)};
   const b=$("#rmDev");if(!b)return;b.onclick=()=>{$("#rmConf").hidden=false;b.hidden=true};$("#rmNo").onclick=()=>{$("#rmConf").hidden=true;b.hidden=false};
   $("#rmYes").onclick=()=>{state.rep.devices.splice(state.di,1);setActive(Math.max(0,state.di-1));markDirty();toast("Cihaz hesabatdan çıxarıldı");renderEditor()}},
  chk(){document.querySelectorAll("[data-chk]").forEach(b=>b.onclick=()=>{const i=+b.dataset.chk,v=b.dataset.v,lb=b.dataset.lb||"";const c=state.cur.chk[i];if(c.s===v&&String(c.lb||"")===lb){c.s="";delete c.lb}else{c.s=v;if(lb)c.lb=lb;else delete c.lb}markDirty();const y=window.scrollY;renderEditor();window.scrollTo(0,y);const n=$("#cn-"+i);if(n&&c.s!=="Yaxşı")n.focus({preventScroll:true})});
@@ -3282,7 +3282,7 @@ function paperHTML(R,_a,lang){PL=lang||state.plang||"az";const r=realOf(R),keep=
         return `<tr${rc?` class="${rc}"`:""}><td class="c">${q+1}</td><td>${esc(t(c))}</td><td class="c ${rc?"":pc(x)}">${V.chk[j].lb?esc(V.chk[j].lb):x==="Qeyd var"?(PL==="az"?RNM("Qeyd"):tv(x)):tv(x)}</td><td>${esc(ft(V.chk[j].n))}</td></tr>`}).join("")+(V.chkX&&V.chkX.length?V.chkX.map((o,q)=>`<tr><td class="c">${cIdx.length+q+1}</td><td>${esc(t(o.t))}</td><td class="c ${pc(o.s)}">${tv(o.s)}</td><td>${esc(ft(o.n||""))}</td></tr>`).join(""):"")+`</table>`);
     const NOW=PF==="upd"||PF==="inst",wIdx=NOW?[]:WORKS.map((w,j)=>j).filter(j=>V.works[j]==="Bəli");
     if(wIdx.length||(V.wExtra&&!NOW))h+=W(head(PF==="call"&&!wIdx.length?"Görülən işlər":"Görülən işlər")+(wIdx.length?`<table>`+wIdx.map((j,q)=>[WORKS[j],j,q]).map(([w,j,q])=>`<tr><td class="c" style="width:4%">${q+1}</td><td>${esc(t(w))}</td><td class="c" style="width:14%">${tv(V.works[j])}</td></tr>`).join("")+`</table>`:"")+`${V.wExtra?`<div class="wxtra" style="background:#FFF2A8;border:1px solid #E6CF5C;border-radius:3px;padding:6px 9px;margin:6px 0;-webkit-print-color-adjust:exact;print-color-adjust:exact"><b>${t("Əlavə:")}</b><br>${esc(String(ft(V.wExtra)||"").replace(/\r\n?/g,"\n").replace(/^\s*\n+|\n+\s*$/g,"")).replace(/\n/g,"<br>")}</div>`:""}`);
-    h+=logPaper(d,head,kv,W);
+    h+=logPaper(d,head,kv,W);if(window.pcalcPaper)h+=pcalcPaper(d,head,kv,W);
     if(TYPES[d.type].hasBat&&(PF==="prof"||PF==="bat"||PF==="inst"||(PF==="upd"&&V.x&&V.x.upd&&V.x.upd.newBat))){const B=V.bat,p=Math.floor(num(B.per))||0,ns=p?Math.ceil(a.tot/p):0,SUM=a.tested.length>0&&B.sumB!=="0";
       h+=(multi?"":'<div class="pb"></div>')+W(head("Akkumulyatorlar")+kv([[["Marka / model",dash(batBrandText(B))],["Tip",tv(B.type)]],[["Konfiqurasiya",a.tot?esc(T.cfg(B.str,B.per,a.tot))+(B.mid&&num(B.per)>1?" · "+esc(t("orta uc"))+" ("+Math.floor(num(B.per)/2)+" + "+(Math.floor(num(B.per))-Math.floor(num(B.per)/2))+")":""):"—"],["Tutum",B.ah?esc(B.ah)+" Ah":"—"]],...(c=>{const o=[];for(let q=0;q<c.length;q+=2)o.push(c.slice(q,q+2));return o})([...(batInstText(B)?[["Quraşdırma tarixi",esc(batInstText(B))]]:[]),...(B.year?[["İstehsal ili",esc(B.year)]]:[]),...(a.age!==null?[["Yaşı",a.age.toFixed(1)+" "+t("il")]]:[])]),[["Ölçü cihazı",dash(B.dev)],["Referans R",a.ref?fmt(a.ref)+" mΩ":"—"]]])+
       `${SUM?`<table style="margin-top:6px"><tr><td class="k">${t("Ölçülmüş blok")}</td><td>${a.tested.length}</td><td class="k">${t("Orta R, mΩ")}</td><td>${a.rv.length?fmt(a.rv.reduce((x,y)=>x+y,0)/a.rv.length):"—"}</td><td class="k">${t("Min / maks R")}</td><td>${a.rv.length?fmt(Math.min(...a.rv))+" / "+fmt(Math.max(...a.rv)):"—"}</td></tr>
@@ -6073,8 +6073,8 @@ function hrSetHtml(c){
    <label class="f"><span>Xəstəlik gününün ödənilən payı, %</span><input class="num" inputmode="decimal" data-hrl="sick" value="${esc(String(rl.sick))}"></label></div>`}
 
 /* ---------- qoşulma ---------- */
-const _rh=renderHome;renderHome=function(){const r=_rh.apply(this,arguments);try{setTimeout(homeExtras,60)}catch(e){}return r};
-const _rs=renderSettings;renderSettings=function(){const r=_rs.apply(this,arguments);try{setTimeout(settingsCard,80)}catch(e){}return r};
+/* Davamiyyət və icazələr, Maaş hesablaması — proqramdan çıxarılıb (yerinə ⚡ Güc hesablama); serverdəki məlumatlara toxunulmur */
+
 window.renderHr=renderHr;window.renderHrPay=renderHrPay;
 const css=document.createElement("style");css.textContent=".hrm td,.hrm th{padding:3px 5px;min-width:24px}.hrm .hrw{background:rgba(120,130,125,.16)}.hrm td.hrc{cursor:pointer;font-weight:700;font-size:11px}.hrc.ok{color:var(--ok)}.hrc.bad{color:var(--bad)}.hrc.warn{color:var(--warn)}.hrc.info{color:var(--accent)}.hrm td:first-child,.hrm th:first-child{position:sticky;left:0;background:var(--surface);z-index:1;text-align:left;min-width:110px;white-space:nowrap}.chip.info{background:rgba(42,93,176,.14);color:#2a5db0}";
 document.head.appendChild(css);
@@ -6173,5 +6173,270 @@ window.zsTxt=function(pdf,W,cv,y,hh,x0,y0,wm){try{
   }catch(e){}};
 })();
 </script>
+<script>/* ZUVAND — ⚡ GÜC HESABLAMA: UPS ehtiyat müddəti, akkumulyator cərəyanı / qoruyucusu, giriş-çıxış və akkumulyator kabelləri,
+   generator, istilik, havalandırma. Rəhbər hər işçi üçün açıb-bağlayır (icazə: "power"). Nəticə cihaza yazılıb hesabatda ayrıca bölmə kimi göstərilə bilər. */
+(function(){try{
+const CAB=[[1.5,26],[2.5,36],[4,49],[6,63],[10,86],[16,115],[25,149],[35,185],[50,225],[70,289],[95,352],[120,410],[150,473],[185,542],[240,641],[300,741]];
+const SECS=CAB.map(c=>c[0]);
+const BRK=[6,10,16,20,25,32,40,50,63,80,100,125,160,200,250,320,400,500,630,800,1000,1250,1600,2000,2500,3200,4000];
+const FUSE=[32,40,50,63,80,100,125,160,200,250,315,355,400,425,500,630,800,1000,1250,1600];
+const RHO=0.0225,up=(L,x)=>L.find(a=>a>=x-1e-9)||L[L.length-1];
+const f=(x,d=1)=>{if(!isFinite(x))return "—";const t=(+x).toFixed(d).split(".");return t[0].replace(/\B(?=(\d{3})+(?!\d))/g," ")+(t[1]?","+t[1]:"")};
+const PD={inV:"",kva:"",pf:"0.9",load:"100",eff:"95",ph:"33",rect:"igbt",lt:"it",ah:"",vb:"12",nb:"",ns:"1",veod:"1.75",tc:"25",age:"0.8",kg:"",tgt:"15",lin:"25",lout:"20",lbat:"10",der:"0.8",name:""};
+const nv=v=>{const x=parseFloat(String(v==null?"":v).replace(",","."));return isFinite(x)?x:0};
+/* kabel: cərəyan şərti + gərginlik düşkünlüyü; lazım olsa paralel kabellər */
+function cable(I,len,U,dc,lim,der,three){
+  for(let n=1;n<=8;n++){for(const [S,Iz] of CAB){const Ip=I/n;if(Iz*der<Ip)continue;
+    const du=dc?2*len*Ip*RHO/S/U*100:(three?Math.sqrt(3)*len*Ip*RHO/S/U*100:2*len*Ip*RHO/S/U*100);if(du<=lim)return {n,S,Iz,du,Ip}}}
+  const n=8,S=300;return {n,S,Iz:741,du:0,Ip:I/n}}
+const cs=c=>(c.n>1?c.n+" × ":"")+f(c.S,c.S%1?1:0)+" mm²";
+const pe=S=>S<=16?S:S<=35?16:up(SECS,S/2);
+/* ===== hesab ===== */
+function calc(I0){
+  const I=Object.assign({},PD,I0||{});
+  const kva=nv(I.kva),pf=nv(I.pf)||0.9,load=(nv(I.load)||0)/100,eff=Math.min(0.999,Math.max(0.5,(nv(I.eff)||95)/100)),ph=String(I.ph||"33"),ah=nv(I.ah),vb=nv(I.vb)||12,nb=Math.round(nv(I.nb)),ns=Math.max(1,Math.round(nv(I.ns))||1),
+    veod=nv(I.veod)||1.75,tc=nv(I.tc)||25,age=nv(I.age)||0.8,der=nv(I.der)||0.8,rect=I.rect||"igbt",lt=I.lt||"it",kg=nv(I.kg),tgtMin=nv(I.tgt),lin=nv(I.lin),lout=nv(I.lout),lbat=nv(I.lbat);
+  const out={I,ok:kva>0,res:[]};if(!(kva>0))return out;
+  const P=kva*pf*load,Pdc=P/eff,cellsPer=vb/2,cells=nb*cellsPer,Vn=nb*vb,Vm=cells*1.9,Ve=cells*veod,hasB=ah>0&&nb>0;
+  const three_in=ph!=="11",three_out=ph==="33",U3=400,U1=230;
+  const R=(k,o)=>out.res.push(Object.assign({k},o));
+  let Iavg=0,Imax=0,Is=0,Ism=0,kt=1,C=0,th=0,tm=0;
+  if(hasB&&P>0){Iavg=Pdc*1000/Vm;Imax=Pdc*1000/Ve;Is=Iavg/ns;Ism=Imax/ns;kt=tc<25?1-0.008*(25-tc):1;C=ah*age*kt;th=20*Math.pow(C/(Is*20),1.15);tm=th*60;
+    const okT=!tgtMin||tm>=tgtMin;
+    R("rt",{t:"Ehtiyat (qidalanma) müddəti",v:tm>=600?"≈ "+f(th,1)+" saat":"≈ "+f(tm,0)+" dəq",pv:L=>tm>=600?"≈ "+f(th,1)+" "+U(L,"h"):"≈ "+f(tm,0)+" "+U(L,"min"),
+      s:`${nb} blok × ${ns} qrup · ${f(vb,0)} V ${f(ah,0)} Ah · yük ${f(P,1)} kW`,ps:L=>`${nb} × ${ns} · ${f(vb,0)} V ${f(ah,0)} Ah · ${f(P,1)} kW`,
+      st:tgtMin?(okT?"ok":"bad"):"",stt:tgtMin?(okT?"istənilən "+f(tgtMin,0)+" dəq-ni ödəyir":"istənilən "+f(tgtMin,0)+" dəq-dən azdır"):"",
+      how:`1) Yükün aktiv gücü: P = kVA × PF × yük = ${f(kva,1)} × ${f(pf,2)} × ${f(load*100,0)}% = ${f(P,1)} kW
+2) Akkumulyatordan götürülən güc: Pdc = P / η = ${f(P,1)} / ${f(eff,3)} = ${f(Pdc,1)} kW
+3) Element sayı: ${nb} blok × ${f(vb,0)} V / 2 V = ${f(cells,0)} element; orta boşalma gərginliyi ≈ 1,90 V/element → Vorta = ${f(Vm,0)} V
+4) Ümumi cərəyan: I = Pdc / Vorta = ${f(Pdc*1000,0)} W / ${f(Vm,0)} V = ${f(Iavg,1)} A → 1 qrupa: ${f(Iavg,1)} / ${ns} = ${f(Is,1)} A
+5) Effektiv tutum: C = ${f(ah,0)} Ah × ${f(age,2)} (köhnəlmə ehtiyatı) × ${f(kt,3)} (temperatur ${f(tc,0)} °C) = ${f(C,1)} Ah
+6) Peukert düsturu (VRLA, k = 1,15, 20 saatlıq tutum): t = 20 × (C / (I × 20))^k
+   t = 20 × (${f(C,1)} / (${f(Is,1)} × 20))^1,15 = ${f(th,3)} saat ≈ ${f(tm,0)} dəq
+Qeyd: nəticə təxminidir; dəqiq müddət akkumulyatorun datasheet-dəki sabit güc / sabit cərəyan boşalma cədvəlinə görə tapılır.`});
+    if(tgtMin>0){const t=tgtMin/60,cr=Is*20*Math.pow(t/20,1/1.15),creq=cr/(age*kt);
+      R("creq",{t:"İstənilən müddət üçün lazımi tutum",v:"≥ "+f(creq,0)+" Ah",pv:()=>"≥ "+f(creq,0)+" Ah",s:`${f(tgtMin,0)} dəq üçün · ${nb} blok × ${ns} qrup`,ps:L=>`${f(tgtMin,0)} ${U(L,"min")} · ${nb} × ${ns}`,
+        how:`Peukert düsturunun tərsi: C = I × 20 × (t / 20)^(1/k)
+C = ${f(Is,1)} × 20 × (${f(t,3)} / 20)^(1/1,15) = ${f(cr,1)} Ah
+Köhnəlmə (${f(age,2)}) və temperatur (${f(kt,3)}) ehtiyatı ilə: ${f(cr,1)} / (${f(age,2)} × ${f(kt,3)}) = ${f(creq,1)} Ah → yuxarı standart tutum seçilir.`})}
+    R("ibat",{t:"Akkumulyator cərəyanı",v:f(Ism,0)+" A / qrup",pv:()=>f(Ism,0)+" A",s:`maks. (son boşalmada) · cəmi ${f(Imax,0)} A · orta ${f(Iavg,0)} A`,ps:L=>`max · Σ ${f(Imax,0)} A`,
+      how:`Son boşalma gərginliyi: Vson = ${f(cells,0)} × ${f(veod,2)} = ${f(Ve,0)} V
+Maksimum cərəyan: Imax = Pdc / Vson = ${f(Pdc*1000,0)} / ${f(Ve,0)} = ${f(Imax,1)} A
+1 qrupa düşən: ${f(Imax,1)} / ${ns} = ${f(Ism,1)} A`});
+    const Fb=up(FUSE,Ism*1.25),Vf=cells*2.27,Vfr=Math.ceil(Vf*1.1/50)*50;
+    R("fuse",{t:"Akkumulyator qoruyucusu (DC)",v:Fb+" A",pv:()=>Fb+" A",s:`hər qrupa ayrıca · DC qoruyucu, ≥ ${Vfr} V DC`,ps:()=>`≥ ${Vfr} V DC`,
+      how:`In ≥ 1,25 × Imax(qrup) = 1,25 × ${f(Ism,1)} = ${f(Ism*1.25,1)} A → standart qoruyucu: ${Fb} A
+Qoruyucunun DC gərginliyi ≥ şarj gərginliyi: ${f(cells,0)} × 2,27 = ${f(Vf,0)} V → ${Vfr} V DC (ehtiyatla)
+Hər qrupun öz qoruyucusu (və ya açarı) olmalıdır — qruplardan biri qısa qapananda digərləri qorunur.`});
+    const cB=cable(Fb,lbat,Vn,true,1,der);
+    R("cbat",{t:"Akkumulyator kabeli (DC)",v:cs(cB),pv:()=>cs(cB),s:`hər qrup üçün (+ və −) · uzunluq ${f(lbat,0)} m · ΔU = ${f(cB.du,2)}%`,ps:()=>`L = ${f(lbat,0)} m · ΔU = ${f(cB.du,2)} %`,
+      how:`1) Cərəyan şərti: Iz × k ≥ In(qoruyucu): ${cB.Iz} × ${f(der,2)} = ${f(cB.Iz*der,0)} A ≥ ${f(Fb/cB.n,0)} A${cB.n>1?` (${cB.n} paralel kabeldə)`:""}
+2) Gərginlik düşkünlüyü (DC, gediş + qayıdış): ΔU% = 2 × L × I × ρ / S / U × 100
+   = 2 × ${f(lbat,0)} × ${f(Fb/cB.n,0)} × 0,0225 / ${cB.S} / ${f(Vn,0)} × 100 = ${f(cB.du,2)}% (hədd 1%)
+Hər iki şərti ödəyən ən kiçik en kəsiyi seçilir (mis, XLPE; ρ = 0,0225 Ω·mm²/m).`})}
+  else if(!hasB) out.noBat=true;
+  /* giriş */
+  const Ichg=hasB?Math.min(0.1*ah*ns,Math.max(10,kva*0.25)):0,Pchg=hasB?cells*2.27*Ichg/1000:0;
+  const Pin=(kva*pf)/eff+Pchg; /* giriş — UPS-in tam gücünə görə (yük artanda kabel yetərli olsun) */
+  const Iin=three_in?Pin*1000/(Math.sqrt(3)*U3*0.99):Pin*1000/(U1*0.99),Bin=up(BRK,Iin*1.25);
+  R("iin",{t:"Giriş cərəyanı və avtomatı",v:f(Iin,0)+" A → "+Bin+" A",pv:()=>f(Iin,0)+" A → "+Bin+" A",s:three_in?"3 faza, 400 V · UPS-in tam gücünə görə":"1 faza, 230 V · UPS-in tam gücünə görə",ps:()=>three_in?"3~ 400 V":"1~ 230 V",
+    how:`Hesab UPS-in tam gücünə görə aparılır (yük sonradan artsa da xətt yetərli olsun).
+${hasB?`Akkumulyatorların şarjı: Iş = min(0,1 × ${f(ah,0)} × ${ns}; UPS şarj həddi) = ${f(Ichg,0)} A → Pşarj = ${f(cells,0)} × 2,27 × ${f(Ichg,0)} = ${f(Pchg,1)} kW\n`:""}Giriş gücü: Pin = kVA × PF / η${hasB?" + Pşarj":""} = ${f(kva*pf,1)} / ${f(eff,3)}${hasB?" + "+f(Pchg,1):""} = ${f(Pin,1)} kW
+${three_in?`Iin = Pin / (√3 × 400 × 0,99) = ${f(Pin*1000,0)} / ${f(Math.sqrt(3)*400*0.99,0)}`:`Iin = Pin / (230 × 0,99) = ${f(Pin*1000,0)} / ${f(230*0.99,0)}`} = ${f(Iin,1)} A
+Avtomat: In ≥ 1,25 × Iin = ${f(Iin*1.25,1)} A → standart: ${Bin} A (C xarakteristika; IGBT rektifikatorda ani cərəyan azdır)`});
+  const cIn=cable(Bin,lin,three_in?U3:U1,false,3,der,three_in);
+  R("cin",{t:"Giriş kabeli",v:cs(cIn)+(three_in?" (5 damarlı)":" (3 damarlı)"),pv:L=>cs(cIn)+(three_in?" · 5":" · 3")+" "+U(L,"cores"),s:`PE: ${f(pe(cIn.S),pe(cIn.S)%1?1:0)} mm² · uzunluq ${f(lin,0)} m · ΔU = ${f(cIn.du,2)}%`,ps:()=>`PE ${f(pe(cIn.S),pe(cIn.S)%1?1:0)} mm² · L = ${f(lin,0)} m · ΔU = ${f(cIn.du,2)} %`,
+    how:`1) Cərəyan şərti: Iz × k ≥ In(avtomat): ${cIn.Iz} × ${f(der,2)} = ${f(cIn.Iz*der,0)} A ≥ ${f(Bin/cIn.n,0)} A${cIn.n>1?` (${cIn.n} paralel kabeldə)`:""}
+2) Gərginlik düşkünlüyü: ΔU% = ${three_in?"√3":"2"} × L × I × ρ / S / U × 100 = ${three_in?"1,732":"2"} × ${f(lin,0)} × ${f(Bin/cIn.n,0)} × 0,0225 / ${cIn.S} / ${three_in?400:230} × 100 = ${f(cIn.du,2)}% (hədd 3%)
+3) Torpaqlama (PE) damarı: S ≤ 16 → S; 16–35 → 16; S > 35 → S/2 → ${f(pe(cIn.S),pe(cIn.S)%1?1:0)} mm²`});
+  /* çıxış */
+  const Iout=three_out?kva*1000/(Math.sqrt(3)*U3):kva*1000/U1,Bout=up(BRK,Iout*1.25),cOut=cable(Bout,lout,three_out?U3:U1,false,3,der,three_out);
+  const nMul=lt==="it"&&three_out?1.73:1,nS=up(SECS,cOut.S*nMul);
+  R("out",{t:"Çıxış cərəyanı, avtomatı və kabeli",v:`${f(Iout,0)} A → ${Bout} A · ${cs(cOut)}`,pv:()=>`${f(Iout,0)} A → ${Bout} A · ${cs(cOut)}`,
+    s:`${three_out?"neytral: ≥ "+(cOut.n>1?cOut.n+" × ":"")+nS+" mm²"+(nMul>1?" (1,73×)":"")+" · ":""}uzunluq ${f(lout,0)} m · ΔU = ${f(cOut.du,2)}%`,ps:()=>`${three_out?"N ≥ "+(cOut.n>1?cOut.n+" × ":"")+nS+" mm² · ":""}L = ${f(lout,0)} m · ΔU = ${f(cOut.du,2)} %`,
+    how:`Nominal çıxış cərəyanı: ${three_out?`I = S / (√3 × 400) = ${f(kva*1000,0)} / 692,8`:`I = S / 230 = ${f(kva*1000,0)} / 230`} = ${f(Iout,1)} A
+Avtomat: In ≥ 1,25 × ${f(Iout,1)} = ${f(Iout*1.25,1)} A → standart: ${Bout} A
+Kabel: Iz × k = ${cOut.Iz} × ${f(der,2)} = ${f(cOut.Iz*der,0)} A ≥ ${f(Bout/cOut.n,0)} A; ΔU = ${f(cOut.du,2)}% (hədd 3%)
+${three_out?(nMul>1?`Neytral: IT / server yüklərində 3-cü harmonik cərəyanlar neytralda toplanır → neytral faza en kəsiyinin 1,73 qatı qəbul edilir: ${f(cOut.S,0)} × 1,73 → ${nS} mm²`:"Neytral: xətti yükdə faza ilə eyni en kəsiyi."):"1 fazalı çıxış: faza və neytral eyni en kəsiyində."}
+Bypass girişi ayrıcadırsa — çıxışla eyni avtomat və kabel. PE: ${f(pe(cOut.S),pe(cOut.S)%1?1:0)} mm².`});
+  const gf={igbt:[1.25,1.5,"IGBT"],t6:[2,3,"6p"],t12:[1.5,2,"12p"]}[rect]||[1.25,1.5,"IGBT"];
+  R("gen",{t:"Generator gücü (tövsiyə)",v:`≥ ${f(kva*gf[0],0)}–${f(kva*gf[1],0)} kVA`,pv:()=>`≥ ${f(kva*gf[0],0)}–${f(kva*gf[1],0)} kVA`,s:`rektifikator: ${{igbt:"IGBT (PFC)",t6:"tiristor 6-pulslu",t12:"tiristor 12-pulslu"}[rect]}`,ps:()=>gf[2],
+    how:`Generator ≥ UPS gücü × əmsal. Əmsal rektifikatorun harmoniklərinə görə seçilir:
+IGBT (PFC): 1,25–1,5 · Tiristor 12-pulslu: 1,5–2 · Tiristor 6-pulslu: 2–3
+${f(kva,0)} kVA × ${f(gf[0],2)}–${f(gf[1],2)} = ${f(kva*gf[0],0)}–${f(kva*gf[1],0)} kVA (akkumulyatorların şarjı və digər yüklər də nəzərə alınmalıdır)`});
+  const Pf=kva*pf,loss=Pf*(1/eff-1);
+  R("heat",{t:"İstilik ayrılması (kondisioner üçün)",v:f(loss,1)+" kW",pv:()=>f(loss,1)+" kW",s:`≈ ${f(loss*3412,0)} BTU/saat · tam yükdə`,ps:L=>`≈ ${f(loss*3412,0)} BTU/${U(L,"h")}`,
+    how:`İtki (tam yükdə) = kVA × PF × (1/η − 1) = ${f(Pf,1)} × (1/${f(eff,3)} − 1) = ${f(loss,2)} kW
+BTU/saat = kW × 3412 = ${f(loss*3412,0)}
+Kondisioner gücü bu itkidən az olmamalıdır (otaqdakı digər avadanlıq və günəş istiliyi əlavə olunur). Akkumulyatorlar üçün ideal otaq temperaturu 20–25 °C.`});
+  if(hasB){const Qv=0.05*cells*ns*1*ah*1e-3,Qb=0.05*cells*ns*8*ah*1e-3;
+    R("vent",{t:"Akkumulyator otağının havalandırılması",v:f(Qv,2)+" m³/saat",pv:L=>f(Qv,2)+" m³/"+U(L,"h"),s:`sürətli şarjda: ${f(Qb,2)} m³/saat`,ps:L=>`${U(L,"boost")}: ${f(Qb,2)} m³/${U(L,"h")}`,
+      how:`IEC / EN 62485-2: Q = 0,05 × n × Iqaz × C × 10⁻³ (m³/saat)
+n = ${f(cells*ns,0)} element (${ns} qrup × ${f(cells,0)}), C = ${f(ah,0)} Ah
+Bufer (float) şarj, VRLA: Iqaz = 1 mA/Ah → Q = 0,05 × ${f(cells*ns,0)} × 1 × ${f(ah,0)} × 10⁻³ = ${f(Qv,3)} m³/saat
+Sürətli (boost) şarj: Iqaz = 8 mA/Ah → Q = ${f(Qb,3)} m³/saat
+Otağın təbii havalandırma açılışı: A ≥ 28 × Q = ${f(28*Qb,0)} cm² (giriş və çıxış üçün ayrıca).`});
+    if(kg>0){const wt=nb*ns*kg;R("wt",{t:"Akkumulyatorların çəkisi",v:f(wt,0)+" kq",pv:L=>f(wt,0)+" "+U(L,"kg"),s:`${nb*ns} blok × ${f(kg,1)} kq`,ps:L=>`${nb*ns} × ${f(kg,1)} ${U(L,"kg")}`,
+      how:`Cəmi = blok sayı × 1 blokun çəkisi = ${nb*ns} × ${f(kg,1)} = ${f(wt,0)} kq
+Döşəmənin yük götürmə qabiliyyəti və rəfin ölçüsü buna görə yoxlanılır (rəfin öz çəkisi əlavə olunur).`})}}
+  return out}
+const UN={min:["dəq","min","мин","min"],h:["saat","h","ч","h"],kg:["kq","kg","кг","kg"],cores:["damar","cores","жил","conducteurs"],boost:["sürətli şarj","boost charge","ускоренный заряд","charge rapide"],vel:["V/element","V/cell","В/элемент","V/élément"]};
+function U(L,k){return (UN[k]||[k])[{az:0,en:1,ru:2,fr:3}[L]||0]}
+window.PWR={calc,PD,f};
+
+/* ===== hesabat (PDF) bölməsi: tərcümələr ===== */
+const TRN=[["Güc hesablaması","Power calculation","Расчёт мощности","Calcul de puissance"],
+ ["Ehtiyat (qidalanma) müddəti","Backup (autonomy) time","Время автономной работы","Autonomie (temps de secours)"],
+ ["İstənilən müddət üçün lazımi tutum","Capacity required for the target time","Ёмкость, необходимая для заданного времени","Capacité nécessaire pour le temps visé"],
+ ["Akkumulyator cərəyanı","Battery current","Ток батареи","Courant de batterie"],
+ ["Akkumulyator qoruyucusu (DC)","Battery fuse (DC)","Предохранитель батареи (DC)","Fusible de batterie (CC)"],
+ ["Akkumulyator kabeli (DC)","Battery cable (DC)","Кабель батареи (DC)","Câble de batterie (CC)"],
+ ["Giriş cərəyanı və avtomatı","Input current and breaker","Входной ток и автомат","Courant d'entrée et disjoncteur"],
+ ["Giriş kabeli","Input cable","Входной кабель","Câble d'entrée"],
+ ["Çıxış cərəyanı, avtomatı və kabeli","Output current, breaker and cable","Выходной ток, автомат и кабель","Courant de sortie, disjoncteur et câble"],
+ ["Generator gücü (tövsiyə)","Generator rating (recommended)","Мощность генератора (рекомендуемая)","Puissance du groupe électrogène (recommandée)"],
+ ["İstilik ayrılması (kondisioner üçün)","Heat dissipation (for air conditioning)","Тепловыделение (для кондиционирования)","Dissipation thermique (pour la climatisation)"],
+ ["Akkumulyator otağının havalandırılması","Battery room ventilation","Вентиляция аккумуляторного помещения","Ventilation du local des batteries"],
+ ["Akkumulyatorların çəkisi","Weight of the batteries","Масса аккумуляторов","Poids des batteries"],
+ ["UPS gücü, PF, yük","UPS rating, PF, load","Мощность ИБП, PF, нагрузка","Puissance de l'onduleur, PF, charge"],
+ ["Faza (giriş / çıxış)","Phases (input / output)","Фазы (вход / выход)","Phases (entrée / sortie)"],
+ ["Akkumulyator dəsti","Battery set","Аккумуляторный комплект","Ensemble de batteries"],
+ ["Son boşalma gərginliyi","End-of-discharge voltage","Конечное напряжение разряда","Tension de fin de décharge"],
+ ["Göstərici","Parameter","Параметр","Paramètre"],["Nəticə","Result","Результат","Résultat"],["Qeyd","Note","Примечание","Remarque"],
+ ["Kabel uzunluqları (giriş / çıxış / akkumulyator)","Cable lengths (input / output / battery)","Длины кабелей (вход / выход / батарея)","Longueurs des câbles (entrée / sortie / batterie)"],
+ ["Hesablama təxminidir: mis kabel (XLPE), IEC 60364-5-52; ehtiyat müddəti Peukert düsturu ilə, dəqiq nəticə akkumulyatorun datasheet boşalma cədvəlinə görə alınır.","The calculation is approximate: copper cable (XLPE), IEC 60364-5-52; backup time by Peukert's formula — the exact value is taken from the battery datasheet discharge table.","Расчёт приблизительный: медный кабель (XLPE), IEC 60364-5-52; время автономии по формуле Пейкерта — точное значение определяется по таблице разряда из паспорта аккумулятора.","Calcul approximatif : câble cuivre (XLPE), IEC 60364-5-52 ; autonomie selon la formule de Peukert — la valeur exacte se lit dans le tableau de décharge de la fiche technique de la batterie."]];
+try{TRN.forEach(([az,en,ru,fr])=>{DICT.en[az]=en;(DICT.ru=DICT.ru||{})[az]=ru;FRM[en]=fr})}catch(e){}
+/* hesabatın PDF-ində cihazın bölməsi */
+window.pcalcPaper=function(d,head,kv,W){const P=d&&d.pcalc;if(!P||P.show===false||!P.in)return "";const L=PL||"az",tt=s=>tl(L,s);
+  const r=calc(P.in);if(!r.ok||!r.res.length)return "";const I=r.I,e=esc;
+  const ph={"33":"3/3","31":"3/1","11":"1/1"}[I.ph]||"3/3";
+  const rows=[[["UPS gücü, PF, yük",e(`${f(nv(I.kva),nv(I.kva)%1?1:0)} kVA · PF ${f(nv(I.pf),2)} · ${f(nv(I.load),0)} %`)],["Faza (giriş / çıxış)",e(ph)]]];
+  if(nv(I.ah)>0&&nv(I.nb)>0)rows.push([["Akkumulyator dəsti",e(`${Math.round(nv(I.nb))} × ${Math.max(1,Math.round(nv(I.ns)))} · ${f(nv(I.vb),0)} V ${f(nv(I.ah),0)} Ah`)],["Son boşalma gərginliyi",e(f(nv(I.veod),2)+" "+U(L,"vel"))]]);
+  rows.push([["Kabel uzunluqları (giriş / çıxış / akkumulyator)",e(`${f(nv(I.lin),0)} / ${f(nv(I.lout),0)} / ${f(nv(I.lbat),0)} m`)]]);
+  const tb=`<table style="margin-top:4px"><tr><th style="text-align:left;width:38%">${e(tt("Göstərici"))}</th><th style="text-align:left;width:26%">${e(tt("Nəticə"))}</th><th style="text-align:left">${e(tt("Qeyd"))}</th></tr>${r.res.map(x=>`<tr><td>${e(tt(x.t))}</td><td><b class="${x.st==="bad"?"p-bad":""}">${e(x.pv(L))}</b></td><td class="small">${e(x.ps(L))}</td></tr>`).join("")}</table>`;
+  return W(head("Güc hesablaması")+kv(rows))+W(tb+`<p class="small" style="margin:4px 0 0;color:#555">${e(tt(TRN[TRN.length-1][0]))}</p>`)};
+
+/* ===== səhifə ===== */
+const ctx={ri:"",di:0,I:null};
+const lastIn=()=>Object.assign({},PD,LS.get("ups.pwr.last")||{});
+function devIn(d){const i=d&&d.info||{},b=d&&d.bat||{},I=Object.assign({},lastIn());
+  ["kva","pf"].forEach(k=>{if(String(i[k]||"").trim())I[k]=String(i[k]).replace(",",".")});
+  const p=String(i.phase||"");I.ph=/^1\s*\/\s*1/.test(p)?"11":/^3\s*\/\s*1/.test(p)?"31":"33";
+  if(String(b.ah||"").trim())I.ah=b.ah;if(String(b.per||"").trim())I.nb=b.per;if(String(b.str||"").trim())I.ns=b.str;if(String(b.nom||"").trim())I.vb=b.nom;
+  try{const m=(d.meas||[])[6];const v=m&&m.v?m.v.map(nv).filter(x=>x>0):[];if(v.length)I.load=String(Math.round(Math.max(...v)))}catch(e){}
+  return I}
+const NUM=(k,l,o={})=>`<label class="f"><span>${l}</span><input class="num" inputmode="decimal" data-pw="${k}" value="${esc(String(ctx.I[k]??""))}"${o.ph?` placeholder="${esc(o.ph)}"`:""}></label>`;
+const SEL=(k,l,opts)=>`<label class="f"><span>${l}</span><select data-pw="${k}">${opts.map(([v,t])=>`<option value="${v}"${String(ctx.I[k])===v?" selected":""}>${t}</option>`).join("")}</select></label>`;
+function resHTML(){const r=calc(ctx.I);
+  if(!r.ok)return '<p class="note">Hesab üçün ən azı UPS gücünü (kVA) yazın.</p>';
+  return (r.noBat?'<p class="note" style="margin:0 0 8px">Ehtiyat müddəti və akkumulyator hesabı üçün blok tutumunu və 1 qrupdakı blok sayını yazın.</p>':"")+
+   `<div class="pwg3">${r.res.map(x=>`<div class="pwr"><div class="pwk">${esc(x.t)}</div><div class="pwv">${esc(x.v)}</div><div class="pws">${esc(x.s)}</div>${x.stt?`<div style="margin-top:5px"><span class="chip ${x.st==="ok"?"ok":"bad"}">${esc(x.stt)}</span></div>`:""}<details class="pwh"><summary>Hesablama qaydası</summary><div class="pwf">${esc(x.how)}</div></details></div>`).join("")}</div>`}
+function saved(){return LS.get("ups.pwr.saved")||[]}
+function renderPower(o){
+  if(!svCan("power")){toast("Bu funksiya sizin üçün aktiv deyil — rəhbər icazə verməlidir");return}
+  o=o||{};ctx.ri=o.ri||"";ctx.di=o.di||0;
+  if(o.I)ctx.I=Object.assign({},PD,o.I);else if(!ctx.I||!o.keep)ctx.I=lastIn();
+  const inRep=!!(ctx.ri&&state.rep&&realOf(state.rep).id===ctx.ri);
+  state.view="power";$("#tabs").hidden=true;$("#hBack").hidden=false;$("#hSettings").hidden=true;
+  $("#hTitle").innerHTML='⚡ Güc hesablama<small>UPS, akkumulyator və kabellər</small>';
+  const back=()=>{if(inRep){state.view="edit";state.tab="ups";renderEditor();window.scrollTo(0,0)}else renderHome()};$("#hBack").onclick=back;
+  const SV=saved();
+  $("#main").innerHTML=`<h2 class="sec">⚡ Güc hesablama</h2><p class="hint">Rəqəmləri dəyişdikcə nəticə dərhal yenilənir. Hər nəticənin altında <b>“Hesablama qaydası”</b> açılır — istifadə olunan düstur və sizin rəqəmlərlə hesab addım-addım göstərilir.${inRep?` <b>Bu hesablama açıq hesabatın ${ctx.di+1}-ci cihazı üçündür.</b>`:""}</p>
+  <div class="pwwrap">
+  <details class="card pwsec" open><summary><b>1. UPS cihazı və yük</b></summary><div class="pwg4">
+   ${inRep?"":`<label class="f" style="grid-column:1/-1"><span>Müştəri / obyekt (istəyə görə — yadda saxlamaq və PDF üçün)</span><input data-pw="name" value="${esc(ctx.I.name||"")}" placeholder="məs. AZTV — zirzəmi UPS otağı"></label>`}
+   ${NUM("kva","UPS gücü, kVA")}${NUM("pf","Çıxış güc əmsalı (PF)")}${NUM("load","Yük, % (UPS gücündən)")}${NUM("eff","Səmərəlilik (η), %")}
+   ${SEL("ph","Giriş / çıxış",[["33","3 faza / 3 faza (400 V)"],["31","3 faza / 1 faza"],["11","1 faza / 1 faza (230 V)"]])}
+   ${SEL("rect","Rektifikator",[["igbt","IGBT (PFC)"],["t12","Tiristor 12-pulslu"],["t6","Tiristor 6-pulslu"]])}
+   ${SEL("lt","Yükün növü",[["it","IT / server (qeyri-xətti)"],["lin","Xətti yük"]])}</div></details>
+  <details class="card pwsec" open><summary><b>2. Akkumulyatorlar</b></summary><div class="pwg4">
+   ${NUM("ah","Blok tutumu, Ah")}${NUM("vb","Blok gərginliyi, V")}${NUM("nb","1 qrupdakı akkumulyator sayı")}${NUM("ns","Qrup sayı (paralel)")}
+   ${NUM("veod","Son boşalma gərginliyi, V/element")}${NUM("tc","Otaq temperaturu, °C")}
+   ${SEL("age","Köhnəlmə ehtiyatı",[["0.8","Ömrün sonu (80%) — tövsiyə"],["1","Yeni akkumulyator (100%)"]])}
+   ${NUM("kg","1 akkumulyatorun çəkisi, kq",{ph:"istəyə görə"})}${NUM("tgt","İstənilən ehtiyat müddəti, dəq",{ph:"istəyə görə"})}</div></details>
+  <details class="card pwsec"><summary><b>3. Kabel xətləri</b></summary><div class="pwg4">
+   ${NUM("lin","Giriş kabelinin uzunluğu, m")}${NUM("lout","Çıxış kabelinin uzunluğu, m")}${NUM("lbat","Akkumulyator kabelinin uzunluğu, m")}${NUM("der","Quraşdırma əmsalı (qrup, temperatur)")}</div>
+   <p class="note" style="margin:8px 0 0">Mis (Cu) kabel, XLPE izolyasiya, hava / lotokda (IEC 60364-5-52). Gərginlik düşkünlüyü həddi: AC ≤ 3%, akkumulyator DC ≤ 1%. Quraşdırma əmsalı: tək kabel havada 1,0; lotokda bir neçə kabel yanaşı 0,7–0,8; isti otaq (35–40 °C) əlavə 0,85–0,9.</p></details>
+  <h3 class="pwhd">Nəticələr</h3><div id="pwOut">${resHTML()}</div>
+  <div class="card pwact"><div class="actions" style="margin:0">
+   ${inRep?'<button class="btn pri" id="pwToRep">✓ Hesabata yaz</button>':""}
+   <button class="btn${inRep?"":" pri"}" id="pwPdf">PDF kimi saxla</button>
+   ${inRep?'<button class="btn" id="pwBack">← Hesabata qayıt</button>':'<button class="btn" id="pwAttach">📎 Servis hesabatına əlavə et</button><button class="btn" id="pwSave">💾 Yadda saxla</button>'}
+   <button class="btn ghost" id="pwReset">Sıfırla</button></div>
+   ${inRep?'<p class="note" style="margin:6px 0 0">“Hesabata yaz” — nəticə bu cihazın səhifəsində saxlanılır və hesabatda ayrıca bölmə kimi görünür (UPS bölməsindəki işarə ilə gizlətmək olar).</p>':'<p class="note" style="margin:6px 0 0">“Servis hesabatına əlavə et” — açıq (təsdiqlənməmiş) hesabatı və cihazı seçin; nəticə həmin hesabatda ayrıca bölmə kimi görünür.</p>'}</div>
+  ${!inRep&&SV.length?`<div class="card"><h3>Yadda saxlanmış hesablamalar</h3>${SV.map((s,i)=>`<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)"><span><b>${esc(s.name||"Adsız")}</b> <span class="note">${esc(fmtDT(s.at))} · ${esc(f(nv(s.in.kva),0))} kVA${nv(s.in.ah)?` · ${esc(s.in.nb)}×${esc(s.in.ns)} ${esc(s.in.ah)} Ah`:""}</span></span><span style="white-space:nowrap"><button class="btn sm" data-pwload="${i}">Aç</button> <button class="btn sm danger" data-pwdel="${i}">Sil</button></span></div>`).join("")}</div>`:""}
+  </div>`;
+  const upd=()=>{document.querySelectorAll("[data-pw]").forEach(el=>ctx.I[el.dataset.pw]=el.value);const keepOpen=[...document.querySelectorAll("#pwOut details")].map(x=>x.open);
+    $("#pwOut").innerHTML=resHTML();document.querySelectorAll("#pwOut details").forEach((x,i)=>{if(keepOpen[i])x.open=true});const c=Object.assign({},ctx.I);delete c.name;LS.set("ups.pwr.last",c)};
+  document.querySelectorAll("[data-pw]").forEach(el=>{el.oninput=upd;el.onchange=upd});
+  const g=id=>document.getElementById(id);
+  if(g("pwPdf"))g("pwPdf").onclick=()=>pdf();
+  if(g("pwReset"))g("pwReset").onclick=()=>{const keep=inRep?devIn(realOf(state.rep).devices[ctx.di]):Object.assign({},PD);ctx.I=keep;renderPower({ri:ctx.ri,di:ctx.di,I:keep})};
+  if(g("pwBack"))g("pwBack").onclick=back;
+  if(g("pwToRep"))g("pwToRep").onclick=()=>{const R=realOf(state.rep),d=R.devices[ctx.di];if(!d){toast("Cihaz tapılmadı");return}if(lockedRep(state.rep)){toast("Bu hesabat dəyişdirilə bilməz (təsdiqlənib və ya başqasınındır)");return}
+    const I=Object.assign({},ctx.I);delete I.name;d.pcalc={in:I,at:new Date().toISOString(),by:state.me.name||"",show:d.pcalc?d.pcalc.show!==false:true};markDirty();toast("Güc hesablaması cihaza yazıldı");back()};
+  if(g("pwSave"))g("pwSave").onclick=()=>{const L=saved(),nm=String(ctx.I.name||"").trim();const I=Object.assign({},ctx.I);
+    const j=nm?L.findIndex(x=>(x.name||"")===nm):-1;const it={name:nm,at:new Date().toISOString(),in:I};if(j>=0)L[j]=it;else L.unshift(it);LS.set("ups.pwr.saved",L.slice(0,60));toast(nm?"Yadda saxlanıldı: "+nm:"Yadda saxlanıldı (adı yazsanız, sonra tapmaq asan olar)");renderPower({keep:1})};
+  document.querySelectorAll("[data-pwload]").forEach(b=>b.onclick=()=>{const s=saved()[+b.dataset.pwload];if(s)renderPower({I:s.in});window.scrollTo(0,0)});
+  document.querySelectorAll("[data-pwdel]").forEach(b=>b.onclick=()=>{if(b.dataset.confirm!=="1"){b.dataset.confirm="1";b.textContent="Silinsin?";return}const L=saved();L.splice(+b.dataset.pwdel,1);LS.set("ups.pwr.saved",L);renderPower({keep:1})});
+  if(g("pwAttach"))g("pwAttach").onclick=()=>attach();
+  window.scrollTo(0,0)}
+window.renderPower=renderPower;
+/* açıq (dəyişdirilə bilən) hesabatlar → cihaz seçimi */
+function attach(){
+  const list=Object.values(state.reports||{}).map(realOf).filter(r=>r&&!r.sample&&!lockedRep(r)&&(r.devices||[]).some(d=>d.type==="ups")).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).slice(0,40);
+  if(!list.length){toast("Bu cihazda dəyişdirilə bilən (təsdiqlənməmiş) UPS hesabatı yoxdur",5000);return}
+  const m=document.createElement("div");m.className="pwmodal";
+  m.innerHTML=`<div class="pwmb"><h3 style="margin:0 0 6px">Hansı hesabata əlavə edilsin?</h3><p class="note" style="margin:0 0 8px">Yalnız təsdiqlənməmiş və sizin dəyişə biləcəyiniz hesabatlar.</p><div style="max-height:55vh;overflow:auto">${list.map(r=>`<button class="btn" data-pwr="${esc(r.id)}" style="display:flex;width:100%;justify-content:space-between;margin:0 0 6px;text-align:left;gap:10px"><span><b>${esc(r.cl&&r.cl.name||"Adsız müştəri")}</b><br><span class="note">${esc(r.svc&&r.svc.repno||"№ yoxdur")} · ${esc(fmtDate(r.svc&&r.svc.date)||"")}</span></span><span class="note">${r.devices.filter(d=>d.type==="ups").length} UPS</span></button>`).join("")}</div><div class="actions" style="justify-content:flex-end;margin:8px 0 0"><button class="btn" data-pwx>Bağla</button></div></div>`;
+  document.body.appendChild(m);const close=()=>m.remove();m.onclick=e=>{if(e.target===m||e.target.closest("[data-pwx]"))close()};
+  m.querySelectorAll("[data-pwr]").forEach(b=>b.onclick=()=>{const r=list.find(x=>x.id===b.dataset.pwr);if(!r)return;const ups=r.devices.map((d,i)=>[d,i]).filter(x=>x[0].type==="ups");
+    const put=i=>{close();const I=Object.assign({},ctx.I);delete I.name;openReport(r);const R=realOf(state.rep),d=R.devices[i];d.pcalc={in:I,at:new Date().toISOString(),by:state.me.name||"",show:true};setActive(i);state.tab="ups";markDirty();renderEditor();window.scrollTo(0,0);toast("Güc hesablaması hesabata əlavə olundu — "+(i+1)+"-ci cihaz",4500)};
+    if(ups.length===1){put(ups[0][1]);return}
+    m.querySelector(".pwmb").innerHTML=`<h3 style="margin:0 0 6px">Hansı cihaz?</h3>${ups.map(([d,i])=>`<button class="btn" data-pwd="${i}" style="display:block;width:100%;text-align:left;margin:0 0 6px">${i+1}. ${esc(devTag(d)||"UPS")}${d.info&&d.info.sn?` <span class="note">· ${esc(d.info.sn)}</span>`:""}</button>`).join("")}<div class="actions" style="justify-content:flex-end"><button class="btn" data-pwx>Bağla</button></div>`;
+    m.querySelectorAll("[data-pwd]").forEach(x=>x.onclick=()=>put(+x.dataset.pwd))})}
+/* PDF: nəticələr və hesablama qaydası */
+async function pdf(){if(!window.html2pdf){toast("PDF kitabxanası yüklənməyib");return}
+  const r=calc(ctx.I);if(!r.ok){toast("Əvvəlcə UPS gücünü yazın");return}
+  const I=r.I,R=ctx.ri&&state.rep?realOf(state.rep):null,nm=R?[R.cl&&R.cl.name,R.svc&&R.svc.repno].filter(Boolean).join(" · "):String(I.name||"").trim();
+  const host=document.createElement("div");host.style.cssText="position:absolute;left:0;top:0;z-index:-9999;pointer-events:none;width:720px;background:#fff";const pg=document.createElement("div");pg.style.cssText="width:720px;background:#fff;color:#15211E;font:12px/1.45 Arial,sans-serif;padding:0";host.appendChild(pg);
+  const ph={"33":"3 faza / 3 faza (400 V)","31":"3 faza / 1 faza","11":"1 faza / 1 faza (230 V)"}[I.ph];
+  pg.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #16362E;padding-bottom:6px;margin-bottom:10px"><div>${typeof LOGO==="string"&&LOGO?`<img src="${LOGO}" style="height:46px">`:`<b style="font-size:16px">${esc(state.settings.co||"")}</b>`}</div><div style="text-align:right"><b style="font-size:16px">GÜC HESABLAMASI</b><br>${esc(fmtDate(todayISO()))}${nm?`<br>${esc(nm)}`:""}</div></div>
+   <table style="width:100%;border-collapse:collapse;margin-bottom:10px">${[["UPS gücü",`${f(nv(I.kva),nv(I.kva)%1?1:0)} kVA · PF ${f(nv(I.pf),2)} · yük ${f(nv(I.load),0)} % · η ${f(nv(I.eff),1)} %`],["Faza",ph],["Rektifikator / yük",({igbt:"IGBT (PFC)",t6:"Tiristor 6-pulslu",t12:"Tiristor 12-pulslu"})[I.rect]+" · "+(I.lt==="it"?"IT / server yükü":"xətti yük")],...(nv(I.ah)?[["Akkumulyatorlar",`${Math.round(nv(I.nb))} blok × ${Math.max(1,Math.round(nv(I.ns)))} qrup · ${f(nv(I.vb),0)} V ${f(nv(I.ah),0)} Ah · son boşalma ${f(nv(I.veod),2)} V/el. · ${f(nv(I.tc),0)} °C · köhnəlmə ehtiyatı ${f(nv(I.age),2)}`]]:[]),["Kabellər",`giriş ${f(nv(I.lin),0)} m · çıxış ${f(nv(I.lout),0)} m · akkumulyator ${f(nv(I.lbat),0)} m · quraşdırma əmsalı ${f(nv(I.der),2)}`]].map(([k,v])=>`<tr><td style="border:1px solid #C9D1CE;padding:4px 6px;background:#EEF3F1;width:26%"><b>${k}</b></td><td style="border:1px solid #C9D1CE;padding:4px 6px">${esc(v)}</td></tr>`).join("")}</table>
+   ${r.res.map(x=>`<div class="pblk" style="border:1px solid #C9D1CE;border-radius:6px;padding:7px 9px;margin:0 0 8px;page-break-inside:avoid"><div style="display:flex;justify-content:space-between;gap:10px"><b>${esc(x.t)}</b><b style="color:${x.st==="bad"?"#B42318":"#16362E"};font-size:14px;white-space:nowrap">${esc(x.v)}</b></div><div style="color:#555;font-size:11px">${esc(x.s)}${x.stt?" · "+esc(x.stt):""}</div><div style="white-space:pre-wrap;font:11px/1.5 Consolas,Menlo,monospace;background:#F6F8F7;border-radius:4px;padding:6px 8px;margin-top:5px">${esc(x.how)}</div></div>`).join("")}
+   <p style="color:#666;font-size:10.5px">Hesablama təxminidir: mis kabel (XLPE), IEC 60364-5-52. Ehtiyat müddəti Peukert düsturu ilə; dəqiq nəticə akkumulyatorun datasheet boşalma cədvəlinə görə alınır.</p>`;
+  document.body.appendChild(host);const sy=window.scrollY;window.scrollTo(0,0);
+  try{toast("PDF hazırlanır…",4000);await new Promise(r=>setTimeout(r,80));const blob=await html2pdf().set({margin:[10,10,12,10],image:{type:"jpeg",quality:0.92},html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",logging:false},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"],avoid:[".pblk","tr"]}}).from(pg).outputPdf("blob");
+    const fn=("Güc hesablaması"+(nm?" - "+nm:"")+" "+todayISO()).replace(/[\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim()+".pdf";
+    if(R)await saveFile(fn,blob,cfolder(R),null,SUB_REP);else await saveFile(fn,blob)}
+  catch(e){console.log(e);toast("PDF alınmadı: "+(e&&e.message||e))}finally{host.remove();window.scrollTo(0,sy)}}
+
+/* ===== UPS cihazının səhifəsində kart ===== */
+window.pcalcCard=function(){const d=state.cur&&(state.cur.__dev||realOf(state.rep).devices[state.di]);if(!d)return "";const P=d.pcalc;
+  if(!P){if(!svCan("power")||lockedRep(state.rep))return "";return `<div class="card"><h3>⚡ Güc hesablaması</h3><p class="note" style="margin:0">Bu UPS üçün ehtiyat müddəti, akkumulyator cərəyanı və qoruyucusu, giriş / çıxış / akkumulyator kabelləri və s. hesablayıb hesabata ayrıca bölmə kimi əlavə edin. Məlumat cihazın səhifəsindən (güc, faza, akkumulyatorlar) avtomatik götürülür.</p><div class="actions"><button class="btn" id="pcOpen">⚡ Hesabla</button></div></div>`}
+  const r=calc(P.in),pick=k=>(r.res.find(x=>x.k===k)||{}).v;
+  return `<div class="card"><h3>⚡ Güc hesablaması</h3><div class="fsum">${[["Ehtiyat",pick("rt")],["Giriş",pick("iin")],["Akk. qoruyucu",pick("fuse")],["Akk. kabeli",pick("cbat")]].filter(x=>x[1]).map(([k,v])=>`<span class="chip">${esc(k)}: ${esc(v)}</span>`).join("")}</div>
+   <p class="note" style="margin:6px 0">${esc(fmtDT(P.at)||"")}${P.by?" · "+esc(P.by):""}</p>
+   <label class="f" style="display:flex;gap:8px;align-items:center;grid-template-columns:none"><input type="checkbox" id="pcShow" style="width:auto;min-height:0" ${P.show!==false?"checked":""}${lockedRep(state.rep)?" disabled":""}><span>Hesabatda göstər (ayrıca bölmə)</span></label>
+   ${lockedRep(state.rep)?"":`<div class="actions">${svCan("power")?'<button class="btn" id="pcOpen">Aç / dəyiş</button>':""}<button class="btn sm danger" id="pcDel">Çıxar</button></div>`}</div>`};
+window.bindPcalc=function(){const d=state.cur&&(state.cur.__dev||realOf(state.rep).devices[state.di]);if(!d)return;const g=id=>document.getElementById(id);
+  if(g("pcOpen"))g("pcOpen").onclick=()=>{flush&&flush();renderPower({ri:realOf(state.rep).id,di:state.di,I:d.pcalc&&d.pcalc.in?d.pcalc.in:devIn(d)})};
+  if(g("pcShow"))g("pcShow").onchange=e=>{if(!d.pcalc)return;d.pcalc.show=e.target.checked;markDirty()};
+  if(g("pcDel"))g("pcDel").onclick=e=>{const b=e.currentTarget;if(b.dataset.confirm!=="1"){b.dataset.confirm="1";b.textContent="Çıxarılsın?";return}delete d.pcalc;markDirty();const y=window.scrollY;renderEditor();window.scrollTo(0,y)}};
+
+/* ===== əsas səhifə: düymə (icazəsi olana) ===== */
+function homeBtn(){try{if(state.view!=="home"||!svCan("power"))return;const row=document.querySelector("#main .actions");if(row&&!document.getElementById("bPower")){row.insertAdjacentHTML("beforeend",'<button class="btn" id="bPower">⚡ Güc hesablama</button>');document.getElementById("bPower").onclick=()=>renderPower()}}catch(e){}}
+const _rh=renderHome;renderHome=function(){const r=_rh.apply(this,arguments);homeBtn();return r};
+setTimeout(homeBtn,0);setTimeout(homeBtn,1200);setTimeout(homeBtn,4000);
+
+const css=document.createElement("style");css.textContent=`.pwwrap .card{max-width:none}.pwsec>summary{cursor:pointer;list-style:none;padding:2px 0}.pwsec>summary::-webkit-details-marker{display:none}.pwsec>summary:before{content:"▸ ";color:var(--muted)}.pwsec[open]>summary:before{content:"▾ "}
+.pwg4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:8px}.pwg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:900px){.pwg4{grid-template-columns:repeat(2,minmax(0,1fr))}.pwg3{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.pwg3{grid-template-columns:1fr}}
+.pwr{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface)}.pwk{font-size:12.5px;color:var(--muted)}.pwv{font-size:20px;font-weight:800;color:var(--accent);margin:2px 0;line-height:1.2}.pws{font-size:12.5px;color:var(--muted)}
+.pwh{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px}.pwh summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:13px}.pwf{background:var(--surface2,rgba(0,0,0,.04));border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:12px/1.6 Consolas,Menlo,monospace;white-space:pre-wrap;margin-top:6px;overflow-x:auto}
+.pwhd{margin:16px 0 10px}.pwact{margin-top:12px}.pwmodal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:14px}.pwmb{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:16px;max-width:520px;width:100%}`;
+document.head.appendChild(css);
+}catch(e){console.log("pwr",e)}})();
+</script>
+
 </body>
 </html>

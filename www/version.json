@@ -1,1 +1,1 @@
-{"v":2026120801,"notes":"Yeni: hadisə jurnalı (log) əlavə edildikdə LOG Analiz proqramındakı kimi qrafiklər (gərginlik, yük, cərəyan, temperatur, DC bus, batareya, bypass, kəsintilər, hadisə kodları) — hesabata daxil olması checkbox ilə seçilir","files":{"ups":"index.html"}}
+{"v":2026121101,"notes":"Yeni: ⚡ Güc hesablama (UPS ehtiyat müddəti, akkumulyator cərəyanı və qoruyucusu, giriş/çıxış/akkumulyator kabelləri, generator, istilik, havalandırma — hesablama qaydası ilə); rəhbər hər işçi üçün açır. Davamiyyət və maaş bölmələri çıxarıldı","files":{"ups":"index.html"}}
