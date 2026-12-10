@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="az">
 <head>
-<script>/*ZSUPD-BOOT*/window.ZS_BUILD=2026121101;window.ZS_APP="ups";(function(){
+<script>/*ZSUPD-BOOT*/window.ZS_BUILD=2026121102;window.ZS_APP="ups";(function(){
 /* installed app (phone APK / Windows): if a newer version was downloaded with "Yenilə", run that one instead of the built-in file */
 var K="zsupd."+ZS_APP;try{var L=location;if(!(L.protocol==="file:"||window.Capacitor||(L.hostname==="localhost"&&!L.port)))return;
 if(/[?&]zsorig=1/.test(L.search)||sessionStorage.getItem(K+".off"))return;var v=+localStorage.getItem(K+".v")||0;
@@ -6398,17 +6398,17 @@ function attach(){
 async function pdf(){if(!window.html2pdf){toast("PDF kitabxanası yüklənməyib");return}
   const r=calc(ctx.I);if(!r.ok){toast("Əvvəlcə UPS gücünü yazın");return}
   const I=r.I,R=ctx.ri&&state.rep?realOf(state.rep):null,nm=R?[R.cl&&R.cl.name,R.svc&&R.svc.repno].filter(Boolean).join(" · "):String(I.name||"").trim();
-  const host=document.createElement("div");host.style.cssText="position:absolute;left:0;top:0;z-index:-9999;pointer-events:none;width:720px;background:#fff";const pg=document.createElement("div");pg.style.cssText="width:720px;background:#fff;color:#15211E;font:12px/1.45 Arial,sans-serif;padding:0";host.appendChild(pg);
-  const ph={"33":"3 faza / 3 faza (400 V)","31":"3 faza / 1 faza","11":"1 faza / 1 faza (230 V)"}[I.ph];
+  /* hesabatın PDF-i ilə eyni yol (buildPdf): bloklar A4 səhifələrinə bölünür, heç biri kəsilmir */
+  const pg=document.createElement("div");pg.className="paper";pg.style.cssText="background:#fff;color:#15211E;font:13px/1.45 Arial,sans-serif";
+  const ph={"33":"3 faza / 3 faza (400 V)","31":"3 faza / 1 faza","11":"1 faza / 1 faza (230 V)"}[I.ph]||"3 faza / 3 faza (400 V)";
   pg.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #16362E;padding-bottom:6px;margin-bottom:10px"><div>${typeof LOGO==="string"&&LOGO?`<img src="${LOGO}" style="height:46px">`:`<b style="font-size:16px">${esc(state.settings.co||"")}</b>`}</div><div style="text-align:right"><b style="font-size:16px">GÜC HESABLAMASI</b><br>${esc(fmtDate(todayISO()))}${nm?`<br>${esc(nm)}`:""}</div></div>
    <table style="width:100%;border-collapse:collapse;margin-bottom:10px">${[["UPS gücü",`${f(nv(I.kva),nv(I.kva)%1?1:0)} kVA · PF ${f(nv(I.pf),2)} · yük ${f(nv(I.load),0)} % · η ${f(nv(I.eff),1)} %`],["Faza",ph],["Rektifikator / yük",({igbt:"IGBT (PFC)",t6:"Tiristor 6-pulslu",t12:"Tiristor 12-pulslu"})[I.rect]+" · "+(I.lt==="it"?"IT / server yükü":"xətti yük")],...(nv(I.ah)?[["Akkumulyatorlar",`${Math.round(nv(I.nb))} blok × ${Math.max(1,Math.round(nv(I.ns)))} qrup · ${f(nv(I.vb),0)} V ${f(nv(I.ah),0)} Ah · son boşalma ${f(nv(I.veod),2)} V/el. · ${f(nv(I.tc),0)} °C · köhnəlmə ehtiyatı ${f(nv(I.age),2)}`]]:[]),["Kabellər",`giriş ${f(nv(I.lin),0)} m · çıxış ${f(nv(I.lout),0)} m · akkumulyator ${f(nv(I.lbat),0)} m · quraşdırma əmsalı ${f(nv(I.der),2)}`]].map(([k,v])=>`<tr><td style="border:1px solid #C9D1CE;padding:4px 6px;background:#EEF3F1;width:26%"><b>${k}</b></td><td style="border:1px solid #C9D1CE;padding:4px 6px">${esc(v)}</td></tr>`).join("")}</table>
-   ${r.res.map(x=>`<div class="pblk" style="border:1px solid #C9D1CE;border-radius:6px;padding:7px 9px;margin:0 0 8px;page-break-inside:avoid"><div style="display:flex;justify-content:space-between;gap:10px"><b>${esc(x.t)}</b><b style="color:${x.st==="bad"?"#B42318":"#16362E"};font-size:14px;white-space:nowrap">${esc(x.v)}</b></div><div style="color:#555;font-size:11px">${esc(x.s)}${x.stt?" · "+esc(x.stt):""}</div><div style="white-space:pre-wrap;font:11px/1.5 Consolas,Menlo,monospace;background:#F6F8F7;border-radius:4px;padding:6px 8px;margin-top:5px">${esc(x.how)}</div></div>`).join("")}
-   <p style="color:#666;font-size:10.5px">Hesablama təxminidir: mis kabel (XLPE), IEC 60364-5-52. Ehtiyat müddəti Peukert düsturu ilə; dəqiq nəticə akkumulyatorun datasheet boşalma cədvəlinə görə alınır.</p>`;
-  document.body.appendChild(host);const sy=window.scrollY;window.scrollTo(0,0);
-  try{toast("PDF hazırlanır…",4000);await new Promise(r=>setTimeout(r,80));const blob=await html2pdf().set({margin:[10,10,12,10],image:{type:"jpeg",quality:0.92},html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",logging:false},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"],avoid:[".pblk","tr"]}}).from(pg).outputPdf("blob");
+   ${r.res.map(x=>`<div class="pblk" style="border:1px solid #C9D1CE;border-radius:6px;padding:7px 9px;margin:0 0 8px;page-break-inside:avoid"><div style="display:flex;justify-content:space-between;gap:10px"><b>${esc(x.t)}</b><b style="color:${x.st==="bad"?"#B42318":"#16362E"};font-size:14px;white-space:nowrap">${esc(x.v)}</b></div><div style="color:#555;font-size:12px">${esc(x.s)}${x.stt?" · "+esc(x.stt):""}</div><div style="white-space:pre-wrap;font:12px/1.5 Consolas,Menlo,monospace;background:#F6F8F7;border-radius:4px;padding:6px 8px;margin-top:5px">${esc(x.how)}</div></div>`).join("")}
+   <p class="pblk" style="color:#666;font-size:11.5px;margin:4px 0 0">Hesablama təxminidir: mis kabel (XLPE), IEC 60364-5-52. Ehtiyat müddəti Peukert düsturu ilə; dəqiq nəticə akkumulyatorun datasheet boşalma cədvəlinə görə alınır.</p>`;
+  try{toast("PDF hazırlanır…",4000);const blob=(await buildPdf(pg)).output("blob");
     const fn=("Güc hesablaması"+(nm?" - "+nm:"")+" "+todayISO()).replace(/[\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim()+".pdf";
     if(R)await saveFile(fn,blob,cfolder(R),null,SUB_REP);else await saveFile(fn,blob)}
-  catch(e){console.log(e);toast("PDF alınmadı: "+(e&&e.message||e))}finally{host.remove();window.scrollTo(0,sy)}}
+  catch(e){console.log(e);toast("PDF alınmadı: "+(e&&e.message||e))}}
 
 /* ===== UPS cihazının səhifəsində kart ===== */
 window.pcalcCard=function(){const d=state.cur&&(state.cur.__dev||realOf(state.rep).devices[state.di]);if(!d)return "";const P=d.pcalc;
