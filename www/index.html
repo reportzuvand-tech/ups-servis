@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="az">
 <head>
-<script>/*ZSUPD-BOOT*/window.ZS_BUILD=2026121301;window.ZS_APP="ups";(function(){
+<script>/*ZSUPD-BOOT*/window.ZS_BUILD=2026121302;window.ZS_APP="ups";(function(){
 /* installed app (phone APK / Windows): if a newer version was downloaded with "Yenilə", run that one instead of the built-in file */
 var K="zsupd."+ZS_APP;try{var L=location;if(!(L.protocol==="file:"||window.Capacitor||(L.hostname==="localhost"&&!L.port)))return;
 if(/[?&]zsorig=1/.test(L.search)||sessionStorage.getItem(K+".off"))return;var v=+localStorage.getItem(K+".v")||0;
@@ -16,7 +16,8 @@ if(x&&x.v===v&&x.html&&x.html.indexOf("ZS_BUILD="+v+";")>0&&x.html.indexOf('ZS_A
 window.ZSUPD=(function(){
   const RAW="https://raw.githubusercontent.com/reportzuvand-tech/";
   const SRC={ups:["ups-servis/main/www/","version.json"],sa:["satis-anbar-web/main/app/","version.json"],zs:["zuvand-servis/main/","version.json"],zssa:["zuvand-servis/main/","version.json"]};
-  let O=null,info=null,busy=false;
+  let O=null,info=null,busy=false,pend=false;
+  const safe=()=>{try{const st=(typeof state!=="undefined"&&state)||{};if(st.dirty||(st.pending&&st.pending.size))return false;if(["edit","quote","item","contract","invoice","expense","customer","move","svcbill","teklifprog"].includes(st.view))return false;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return false;if(document.querySelector(".tplov,.zsSecOv,.zsPop,.modal,dialog[open]"))return false;return true}catch(e){return false}};
   const app=()=>window.ZS_APP||"",cur=()=>+window.ZS_BUILD||0,K=s=>"zsupd."+app()+"."+s;
   const LSg=k=>{try{return localStorage.getItem(k)}catch(e){return null}},LSs=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
   const L=location,packaged=()=>L.protocol==="file:"||!!window.Capacitor||(L.hostname==="localhost"&&!L.port);
@@ -35,10 +36,10 @@ window.ZSUPD=(function(){
       else return null;
       info.at=Date.now();LSs(K("seen"),String(info.latest));
       const newer=m==="hub"?info.latest>info.hubCur:info.latest>cur();
-      if(newer&&silent)toast("Yeni versiya var ("+fmtV(info.latest)+") — Ayarlar → “Yeniləmə” → “Yenilə”",9000);
+      if(newer&&silent&&m==="app"){setTimeout(()=>apply(true),0)}else if(newer&&silent)toast("Yeni versiya var ("+fmtV(info.latest)+") — Ayarlar → “Yeniləmə” → “Yenilə”",9000);
       return info}catch(e){if(!silent)toast("Yeniləməni yoxlamaq alınmadı: "+(e&&e.message||e)+" (internet?)");return null}finally{if(document.getElementById("updCard"))card()}}
   /* download and switch to the new version */
-  async function apply(){if(busy)return;busy=true;const msg=t=>{const e=document.getElementById("updMsg");if(e)e.textContent=t};
+  async function apply(auto){if(busy)return;busy=true;const msg=t=>{const e=document.getElementById("updMsg");if(e)e.textContent=t};
     try{const m=mode();
       if(m==="hub"){msg("Hub yenilənir…");const r=await hubCall("upd_apply");msg("Hub yeniləndi ("+fmtV(r.v)+") — yenidən başlayır…");
         let n=0;const wait=async()=>{n++;try{const s=await fetch(L.origin+"/status?t="+Date.now(),{cache:"no-store"});if(s.ok&&n>2){L.reload();return}}catch(e){}if(n<40)setTimeout(wait,1500);else msg("Hub cavab vermir — Hub-ı əl ilə başladın")};setTimeout(wait,2500);return}
@@ -48,7 +49,7 @@ window.ZSUPD=(function(){
         if(html.indexOf("ZS_BUILD="+v+";")<0||html.indexOf('ZS_APP="'+a+'"')<0)throw new Error("yüklənən fayl yoxlamadan keçmədi");got.push([a,html])}
       await idb(st=>{got.forEach(([a,html])=>st.put({v,html,at:Date.now()},a))});
       got.forEach(([a])=>{LSs("zsupd."+a+".v",String(v));try{sessionStorage.removeItem("zsupd."+a+".off")}catch(e){}});
-      msg("Yeni versiya quraşdırıldı — proqram yenidən açılır…");setTimeout(()=>L.reload(),900)}
+      msg("Yeni versiya quraşdırıldı — proqram yenidən açılır…");if(auto){pend=true;if(safe())setTimeout(()=>L.reload(),900);else toast("Proqramın yeni versiyası yükləndi ("+fmtV(v)+") — işinizi bitirib ana səhifəyə qayıdanda özü tətbiq olunacaq",8000)}else setTimeout(()=>L.reload(),900)}
     catch(e){msg("Yeniləmə alınmadı: "+(e&&e.message||e));toast("Yeniləmə alınmadı: "+(e&&e.message||e))}finally{busy=false}}
   async function revert(){const a=Object.keys(SRC).filter(k=>SRC[k][0]===(SRC[app()]||[])[0]);try{await idb(st=>{a.forEach(k=>st.delete(k))})}catch(e){}a.forEach(k=>LSs("zsupd."+k+".v",null));L.reload()}
   function card(){const main=document.getElementById("main");if(!main||!O)return;const m=mode(),old=document.getElementById("updCard");
@@ -70,7 +71,11 @@ window.ZSUPD=(function(){
     if(g("updRev"))g("updRev").onclick=()=>revert();
     if(g("updReload"))g("updReload").onclick=async()=>{try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}L.reload()}}
   function init(o){O=o;const m=mode();if(m!=="app"&&m!=="hub")return;
-    const last=+LSg(K("chk"))||0;if(Date.now()-last>6*3600e3)setTimeout(()=>{if(navigator.onLine===false)return;if(m==="hub"&&!O.isAdmin())return;LSs(K("chk"),String(Date.now()));check(true)},20000)}
+    const go=()=>{if(navigator.onLine===false||busy)return;if(m==="hub"&&!O.isAdmin())return;const last=+LSg(K("chk"))||0;if(Date.now()-last<(m==="app"?20*60e3:6*3600e3))return;LSs(K("chk"),String(Date.now()));check(true)};
+    /* phones / Windows: new versions are fetched by themselves (no button needed); applied when nothing is being edited */
+    setTimeout(()=>{if(m==="app")LSs(K("chk"),null);go()},15000);setInterval(go,10*60e3);
+    document.addEventListener("visibilitychange",()=>{if(document.visibilityState!=="visible")return;if(pend&&safe()){L.reload();return}setTimeout(go,3000)});
+    setInterval(()=>{if(pend&&safe()&&document.visibilityState==="visible")L.reload()},60e3)}
   return {init,card,check,apply,revert,mode}})();
 </script>
 <script>/* ZUVAND — təhlükəsizlik: proqram kilidi (PIN), fəaliyyət jurnalı, zavod sıfırlaması (parol ilə).
@@ -331,7 +336,7 @@ body.zsEd #ps h1:hover,body.zsEd #ps h4:hover,body.zsEd #ps h5:hover,body.zsEd #
   function optNames(sel,label){const O=[...sel.options].map(o=>o.value||o.textContent).filter(Boolean),R=ZSTPL.raw()&&ZSTPL.raw().names||{};
     pop("Seçimlərin adları — "+label,O.map(x=>({l:x,v:R[x]||""})),v=>commit(T=>{T.names=T.names||{};O.forEach((x,i)=>{if(v[i]&&v[i]!==x)T.names[x]=v[i];else delete T.names[x]})},"Adlar saxlanıldı"),{note:"Boş qalsa, ad dəyişmir. Bu siyahının bəndlərini silmək olmur — lazım olan seçimi “Əlavə sahə” kimi yarada bilərsiniz."})}
   function title(){const r=cur(),PF=SVC_PROF(r),cx=window.ZS_SVCX&&ZS_SVCX[String(r.svc.type||"")];if(cx){if(typeof toast==="function")toast("Bu əlavə servis növünün başlığı “Servis növləri” siyahısında dəyişdirilir");ZSTPL.open({md:"types"});return}
-    const pk=PROF_TITLE[PF]?PF:"prof",tt=((ZSTPL.raw()||{}).svc||{}).titles||{};
+    const pk=PF==="prof"&&isDiag(r)?"diag":PROF_TITLE[PF]?PF:"prof",tt=((ZSTPL.raw()||{}).svc||{}).titles||{};
     pop("Hesabatın başlığı",[{l:"Başlıq (PDF-də)",v:tt[pk]||PROF_TITLE[pk]}],v=>commit(T=>{T.svc=T.svc||{};T.svc.titles=T.svc.titles||{};if(!v[0])delete T.svc.titles[pk];else T.svc.titles[pk]=v[0]},"Başlıq saxlanıldı"),{note:"Yazdığınız kimi çıxır (əvvələ “UPS” əlavə olunmur). Boş qalsa, standart başlıq qayıdır."})}
   /* ---- icons ---- */
   function ic(el,kind,tt,fn,where){const s=document.createElement("span");s.className="zsI"+(kind==="x"?" x":kind==="p"?" p":kind==="t"?" t":"");s.setAttribute("role","button");s.tabIndex=0;s.title=tt;s.setAttribute("aria-label",tt);
@@ -617,7 +622,7 @@ window.ZSTPL=(function(){
       q("[data-cf]").forEach(el=>el.oninput=el.onchange=()=>{const f=W.cf[cfWho][cfKey][+el.dataset.cf];f[el.dataset.f]=el.value;if(el.dataset.f==="t")draw()});
       const cw=o("#cfWho");if(cw)cw.onchange=()=>{cfWho=cw.value;cfKey=cfWho==="dev"?devTypes()[0]:"prof";draw()};
       const ck=o("#cfKey");if(ck)ck.onchange=()=>{cfKey=ck.value;draw()};
-      const ad=o("#exAdd");if(ad)ad.onclick=()=>{if(md==="opts")W.opts[opK].push(["",(OPT_SETS.find(x=>x[0]===opK)||[,,["Qeyd var"]])[2][1]]);else if(md==="kit")W.kit.push(["","1"]);else if(md==="types")W.stypes.add.push({name:"",base:"prof",code:"",title:""});else if(md==="cf")W.cf[cfWho][cfKey].push({k:"f"+Date.now().toString(36),l:"",t:"text",o:""});draw();const ins=ov.querySelectorAll(".rows input:not([disabled])");const last=md==="kit"?ins[ins.length-2]:md==="cf"?ins[ins.length-2]:null;if(last)last.focus()};
+      const ad=o("#exAdd");if(ad)ad.onclick=()=>{if(md==="opts")W.opts[opK].push(["",(OPT_SETS.find(x=>x[0]===opK)||[,,["Qeyd var"]])[2][1]]);else if(md==="kit")W.kit.push(["","1"]);else if(md==="types")W.stypes.add.push({name:"",base:"prof",code:"",title:""});else if(md==="cf")W.cf[cfWho][cfKey].push({k:"f"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),l:"",t:"text",o:""});draw();const ins=ov.querySelectorAll(".rows input:not([disabled])");const last=md==="kit"?ins[ins.length-2]:md==="cf"?ins[ins.length-2]:null;if(last)last.focus()};
       const df=o("#exDef");if(df)df.onclick=()=>{if(md==="opts")W.opts[opK]=(OPT_SETS.find(x=>x[0]===opK)||[,,[]])[2].map(x=>[x,x]);else W.kit=KITDEF.map(x=>x.slice());draw()};
       q("[data-up]").forEach(b=>b.onclick=()=>{const A=arr(),i=+b.dataset.up;if(A&&i>0){[A[i-1],A[i]]=[A[i],A[i-1]];draw()}});
       q("[data-dn]").forEach(b=>b.onclick=()=>{const A=arr(),i=+b.dataset.dn;if(A&&i<A.length-1){[A[i+1],A[i]]=[A[i],A[i+1]];draw()}});
@@ -1398,8 +1403,8 @@ ul.concl{margin:0;padding-left:18px;display:grid;gap:6px}
 <script>
 "use strict";
 /* ---------------- device types ---------------- */
-const SVC_TYPES=["Planlı profilaktik servis","Diaqnostika","Qəza çağırışı","Quraşdırma / işə salma","Yenilənmə / dəyişdirilmə","Akkumulyator testi","Təmir","Yerdəyişmə (demontaj–daşınma–montaj)"];
-const isDiag=r=>!!(r&&r.svc&&r.svc.type==="Diaqnostika");
+const SVC_TYPES=["Planlı profilaktik servis","Diaqnostika","Qəza çağırışı","Quraşdırma / işə salma","Yenilənmə / dəyişdirilmə","Akkumulyator testi","Təmir"];
+const isDiag=r=>{const R=r&&typeof realOf==="function"?realOf(r):r;return !!(R&&R.svc&&R.svc.type==="Diaqnostika")};
 const TOPO=["Online (ikiqat çevirmə)","Line-interactive","Offline / Standby","Modul tipli online"];
 const PHASE=["3/3","3/1","1/1"];
 const BTYPE=["VRLA AGM","VRLA Gel","Açıq tip (flooded)","Li-ion","NiCd"];
@@ -2615,7 +2620,7 @@ function canonName(v,path){const k=nk(v);if(!k)return "";const fld=path==="cl.pa
   if(fld==="name")(state.customers||[]).forEach(c=>add(c&&c.name,1000));Object.values(state.reports).forEach(r=>{if(r&&r.cl&&r!==cur&&!r.sample){add(r.cl[fld],1);if(fld==="payer")add(r.cl.name,1);else add(r.cl.payer,1)}});
   return Object.keys(C).sort((a,b)=>C[b]-C[a])[0]||""}
 /* every kind of service has its own blank: its own sections in the editor and its own report title */
-const SVC_PROF=r=>{const R=realOf(r)||{},t=String(R.svc&&R.svc.type||""),cx=window.ZS_SVCX&&ZS_SVCX[t];if(cx)return cx.base;return /Yerdəyiş|demontaj/i.test(t)?"mov":/Quraşdırma/i.test(t)?"inst":/Yenilən|dəyişdiril/i.test(t)?"upd":/Akkumulyator/i.test(t)?"bat":/Diaq/i.test(t)?"diag":/Qəza/i.test(t)?"call":/Təmir/i.test(t)?"rep":"prof"};
+const SVC_PROF=r=>{const R=realOf(r)||{},t=String(R.svc&&R.svc.type||""),cx=window.ZS_SVCX&&ZS_SVCX[t];if(cx)return cx.base;return /Yerdəyiş|demontaj/i.test(t)?"mov":/Quraşdırma/i.test(t)?"inst":/Yenilən|dəyişdiril/i.test(t)?"upd":/Akkumulyator/i.test(t)?"bat":/Qəza/i.test(t)?"call":/Təmir/i.test(t)?"rep":"prof"};
 const PROF_TITLE={inst:"QURAŞDIRMA VƏ İŞƏ SALMA HESABATI",upd:"YENİLƏNMƏ / DƏYİŞDİRMƏ HESABATI",bat:"AKKUMULYATOR TESTİ HESABATI",diag:"TEXNİKİ DİAQNOSTİKA HESABATI",call:"QƏZA ÇAĞIRIŞI HESABATI",rep:"TƏMİR HESABATI",mov:"YERDƏYİŞMƏ HESABATI (DEMONTAJ – DAŞINMA – MONTAJ)"};
 const INST_CHK=["Avadanlığın yerləşməsi və ventilyasiya (boş məsafə)","Giriş kabeli — kəsik və bərkidilmə","Çıxış kabeli — kəsik və bərkidilmə","Giriş avtomatı (nominal, tip)","Çıxış / bypass avtomatı","Torpaqlama (PE) qoşulması","Faza ardıcıllığı","Akkumulyatorların qoşulması və polyarlıq","Akkumulyator qoruyucusu / açarı","Rəf / kabinet montajı","Kabel kanalları və markalanma","Siqnal / SNMP / quru kontakt qoşulması"];
 const INST_TEST=["Şəbəkədən işə salma (normal rejim)","Bypass rejiminə keçid və geri","Akkumulyator rejimi (şəbəkə kəsilməsi)","Yük testi","Qəza siqnalları və ekran","Manual bypass (servis açarı)","Paralel iş / yük bölgüsü"];
@@ -2755,6 +2760,7 @@ function autoLimits(V){if(!V||CUR_TYPE!=="ups"||!V.meas)return;const N=upsNomina
    RSH rüblük · ASH aylıq · YSH yarımillik · İSH illik servis · TSH təmir / qəza · DSH diaqnostika / akkumulyator testi · QSH quraşdırma.
    A number typed by hand is kept; clearing the field brings the automatic one back. */
 function repPrefix(r){const iv=num(r.svc.interval),P=SVC_PROF(r),C=RN_CODES,cx=window.ZS_SVCX&&ZS_SVCX[String(r.svc.type||"")];if(cx&&cx.code)return cx.code;
+  if(P==="prof"&&isDiag(r))return C.diag||"DSH";
   if(P!=="prof")return C[P]||"RSH";
   return iv>0&&iv<=1?C.m:iv>=12?C.y:iv>=6?C.h:C.q}
 function applyRepNo(r,fresh){if(!r||!r.svc)return;const cur=String(r.svc.repno||"").trim();if(cur&&r.svc.repnoAuto!==true)return;
@@ -2821,7 +2827,7 @@ const XSECT={
 const SECTIONS={
  svc(){return `<h2 class="sec">Servis və müştəri</h2><p class="hint">Hesabat nömrəsi, tarix və müştəri məlumatları.</p>
   <div class="card"><h3>Servis</h3><div class="grid2">${fld("svc.repno","Hesabat №",{ph:"avtomatik, məs. RSH-20261013-01"})}${fld("svc.date","Servis tarixi",{date:1})}</div>
-  ${fld("svc.type","Servis növü",{sel:SVC_TYPES.filter(x=>x!=="Akkumulyator testi"||updHasBat()||((state.cur.svc||{}).type===x))})}<div class="grid2">${fld("svc.engCo","Mühəndisin şirkəti (imza yerində)",{ph:"məs. ZUVAND Grand System MMC-nin"})}${fld("svc.engPos","Mühəndisin vəzifəsi",{ph:"məs. Texniki direktoru"})}</div><div class="grid2">${fld("svc.eng","Servis mühəndisi")}${isDiag(state.rep)?"":fld("svc.interval","Növbəti servis intervalı, ay",{n:1})}</div>${teamCard()}${isDiag(state.rep)?`<p class="note" style="margin:0">Diaqnostika: müştəri servis müqaviləsində deyil — növbəti servis planlanmır və servis cədvəlinə düşmür.</p>`:""}
+  ${fld("svc.type","Servis növü",{sel:(()=>{const L=SVC_TYPES.filter(x=>x!=="Akkumulyator testi"||updHasBat()||((state.cur.svc||{}).type===x)),c=String(((realOf(state.rep)||{}).svc||{}).type||"");return c&&!L.includes(c)?L.concat([c]):L})()})}<div class="grid2">${fld("svc.engCo","Mühəndisin şirkəti (imza yerində)",{ph:"məs. ZUVAND Grand System MMC-nin"})}${fld("svc.engPos","Mühəndisin vəzifəsi",{ph:"məs. Texniki direktoru"})}</div><div class="grid2">${fld("svc.eng","Servis mühəndisi")}${isDiag(state.rep)?"":fld("svc.interval","Növbəti servis intervalı, ay",{n:1})}</div>${teamCard()}${isDiag(state.rep)?`<p class="note" style="margin:0">Diaqnostika: müştəri servis müqaviləsində deyil — növbəti servis planlanmır və servis cədvəlinə düşmür.</p>`:""}
   <div class="note">Növbəti servis: <b data-live="next"></b></div>
   ${["inst","upd"].includes(SVC_PROF(state.rep))?`<div class="grid2">${fld("svc.conNo","Müqavilə № (akt üçün)")}${fld("svc.conDate","Müqavilə tarixi",{date:1})}</div><div class="grid2">${fld("svc.warr","Zəmanət müddəti, ay",{n:1,ph:"məs. 12"})}${fld("svc.train","Təlimat keçilən şəxs (Sifarişçi tərəfdən)",{ph:"məs. Fərid Həsənov"})}</div>`:""}
   ${SVC_PROF(state.rep)==="call"?`<div class="grid2">${fld("svc.tCall","Çağırış vaxtı",{ph:"məs. 14.10.2026 09:40"})}${fld("svc.tArr","Gəliş vaxtı",{ph:"məs. 14.10.2026 11:15"})}</div>`:""}
@@ -3206,7 +3212,7 @@ function xPaper(V,PF,head,kv,pc,tv,dash,W){const X=V.x||{},esc2=v=>esc(tx(v||"")
     const CM=(I.comp||[]).filter(k=>k&&k.name);if(CM.length)h+=W(head("Panelin komponentləri")+`<table><tr><th>#</th><th style="text-align:left">${t("Ad")}</th><th style="text-align:left">${t("Marka / model")}</th><th>${t("Nominal")}</th><th>${t("Say")}</th></tr>${CM.map((k,j)=>`<tr><td class="c">${j+1}</td><td>${esc2(k.name)}</td><td>${esc2(k.model||"")}</td><td class="c">${esc(k.nom||"")}</td><td class="c">${esc(k.qty||"")}</td></tr>`).join("")}</table>`);
     const IC=INST_CFG[CUR_TYPE],cfv=I.cf||{},cf=[["Yük testi",I.loadPct||I.loadMin?(I.loadPct?I.loadPct+" % "+t("yük"):"")+(I.loadMin?" · "+I.loadMin+" "+t("dəq"):""):""],...(IC?IC.f.map(([k,l])=>[l,cfv[k]]):[["Çıxış gərginliyi / tezliyi",[I.vout&&I.vout+" V",I.fout&&I.fout+" Hz"].filter(Boolean).join(" · ")]]),[IC?"Digər ayarlar":"Konfiqurasiya",I.cfg]];if(cf.some(x=>String(x[1]||"").trim()))h+=W(head(IC?IC.h:"Konfiqurasiya")+txt(cf));
     const K=(X.kit||[]).filter(k=>k.name);if(K.length)h+=W(head("Təhvil verilən avadanlıq")+`<table><tr><th>#</th><th style="text-align:left">${t("Ad")}</th><th>${t("Seriya №")}</th><th>${t("Say")}</th></tr>${K.map((k,j)=>`<tr><td class="c">${j+1}</td><td>${esc2(k.name)}</td><td class="c">${esc(k.sn||"")}</td><td class="c">${esc(k.qty||"")}</td></tr>`).join("")}</table>`+(X.kitNote?`<p><i>${esc2(X.kitNote)}</i></p>`:""))}
-  if(PF==="diag"){const D=X.diag||{};const b=txt([["Müştərinin şikayəti",D.compl],["Xəta kodları / jurnal",D.codes],["Aşkar edilən nasazlıq",D.found],["Tövsiyə olunan təmir",D.rec]]);if(b)h+=W(head("Diaqnostika nəticəsi")+b)}
+  if(PF==="diag"||X.diag){const D=X.diag||{};const b=txt([["Müştərinin şikayəti",D.compl],["Xəta kodları / jurnal",D.codes],["Aşkar edilən nasazlıq",D.found],["Tövsiyə olunan təmir",D.rec]]);if(b)h+=W(head("Diaqnostika nəticəsi")+b)}
   if(PF==="call"){const C=X.call||{};const b=txt([["Problem",C.problem],["Səbəb / aşkar edilən",C.found],["Nəticə",C.res],["Sonrakı addımlar",C.next]]);if(b)h+=W(head("Qəza çağırışı")+b)}
   if(PF==="rep"){const R=X.rep||{};const b=txt([["Nasazlıq",R.fault],["Görülən təmir işləri",R.done],["Təmirə zəmanət",num(R.warr)?R.warr+" "+t("ay"):""]]);if(b)h+=W(head("Təmir")+b)}
   if(PF==="upd"){const U=X.upd||{},P=(V.parts||[]).filter(p=>p&&(p.name||p.kind));
@@ -3231,7 +3237,7 @@ function xConcl(V,PF){const X=V.x||{},C=[],K0=CT[PL]||CT.az,F=(k,...a)=>{const f
     if(done)C.push(bad?F("instBad",bad):F("instOk"))}
   if(PF==="call"&&X.call&&X.call.res)C.push(F("callRes",tx(X.call.res)));
   if(PF==="mov"&&window.ZSMOV){try{ZSMOV.concl(V).forEach(c=>C.push(c))}catch(e){}}
-  if(PF==="diag"&&X.diag&&X.diag.found)C.push(F("diagFound",tx(X.diag.found.split("\n")[0])));
+  if(X.diag&&X.diag.found)C.push(F("diagFound",tx(X.diag.found.split("\n")[0])));
   if(PF==="rep"&&X.rep&&X.rep.done)C.push(num(X.rep.warr)?F("repDoneW",X.rep.warr):F("repDone"));
   if(PF==="upd"){const U=X.upd||{},P=(V.parts||[]).filter(p=>p&&(p.name||p.kind)),G={};P.forEach(p=>{const k=p.kind||"Hissə";G[k]=(G[k]||0)+(num(p.qty)||1)});
     const L=Object.entries(G).map(([k,n])=>tx(k).toLowerCase()+" — "+n).join(", ");if(L)C.push(F("updChg",L));
@@ -3255,7 +3261,7 @@ function paperHTML(R,_a,lang){PL=lang||state.plang||"az";const r=realOf(R),keep=
   const A=analyzeReport(r),multi=r.devices.length>1,allUps=r.devices.every(d=>d.type==="ups");
   const W=x=>`<div class="blk">${x}</div>`;
   const tblChunks=(headRow,rows,max)=>{if(rows.length<=max)return [rows];const out=[];for(let i=0;i<rows.length;i+=max)out.push(rows.slice(i,i+max));return out};
-  const PF=SVC_PROF(r);{const cx=window.ZS_SVCX&&ZS_SVCX[String(r.svc.type||"")];const pk=PROF_TITLE[PF]?PF:"prof",own=typeof ZSTPL!=="undefined"&&ZSTPL.titleCustom&&ZSTPL.titleCustom(pk);REPORT_TITLE=cx&&cx.title?cx.title:(allUps&&PF!=="bat"&&!own?"UPS ":"")+PROF_TITLE[pk]}
+  const PF=SVC_PROF(r);{const cx=window.ZS_SVCX&&ZS_SVCX[String(r.svc.type||"")];const pk=PF==="prof"&&isDiag(r)?"diag":PROF_TITLE[PF]?PF:"prof",own=typeof ZSTPL!=="undefined"&&ZSTPL.titleCustom&&ZSTPL.titleCustom(pk);REPORT_TITLE=cx&&cx.title?cx.title:(allUps&&PF!=="bat"&&!own?"UPS ":"")+PROF_TITLE[pk]}
   let h=`<div class="paper" id="paper" lang="${PL}"><div class="ph"><div>${LOGO?`<img class="logo" src="${LOGO}" alt="${esc(S.co||"")}">`:`<div class="co">${esc(S.co||t("[Şirkət adı]"))}</div>`}<div class="coi">${esc([S.coaddr,S.cotel].filter(Boolean).join("   "))}</div></div>
   <div class="meta"><b>${t("Hesabat №")} ${dash(r.svc.repno)}</b><br>${t("Tarix:")} ${dash(fmtDate(r.svc.date))}</div></div>
   <h1>${t(REPORT_TITLE)}</h1><div class="sub">${esc(t(r.svc.type||""))}</div>
@@ -6495,5 +6501,113 @@ document.head.appendChild(css);
   const go=()=>{document.body.appendChild(box);scan(document);new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1){if(n.matches&&n.matches("input[list]"))enh(n);else if(n.querySelector)scan(n)}}).observe(document.body,{childList:true,subtree:true})};
   if(document.body)go();else document.addEventListener("DOMContentLoaded",go);
 })();</script>
+<script>/* ZUVAND — BÖLMƏLƏR: hər servis növü üçün lazımsız bölmələri (düymələr və PDF hissələri) gizlətmək, yeni başlıqlı bölmələr əlavə etmək. Şablonda saxlanılır (TPL.secs) — bütün işçilərə tətbiq olunur */
+(function(){
+  const LOCK_TABS=["svc","ups","rep"];
+  const FT=[["text","mətn"],["area","uzun mətn"],["num","rəqəm"],["date","tarix"],["sel","seçim siyahısı"]];
+  const PROFS=[["prof","Planlı profilaktik servis və Diaqnostika"],["call","Qəza çağırışı"],["inst","Quraşdırma / işə salma"],["upd","Yenilənmə / dəyişdirilmə"],["bat","Akkumulyator testi"],["rep","Təmir"]];
+  const TAB_PDF={meas:["Ölçmə nəticələri"],chk:["Vizual və funksional yoxlama"],work:["Görülən işlər","Dəyişdirilən / quraşdırılan hissələr"],bat:["Akkumulyatorlar"],blk:["Akkumulyator ölçmə cədvəli (V / mΩ)","Daxili müqavimət — qruplar üzrə diaqram","Blok gərginliyi — qruplar üzrə diaqram","Blok temperaturu — qruplar üzrə diaqram"],foto:["Şəkillər","Fotoşəkillər"]};
+  const e=x=>String(x==null?"":x).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
+  const cl=o=>JSON.parse(JSON.stringify(o));
+  const raw=()=>{try{return (window.ZSTPL&&ZSTPL.raw())||{}}catch(_){return {}}};
+  const pkOf=r=>{try{const p=SVC_PROF(r);return p==="diag"?"prof":p}catch(_){return "prof"}};
+  const cfg=pk=>{const S=(raw().secs||{})[pk]||{};return {hide:Array.isArray(S.hide)?S.hide:[],pdf:Array.isArray(S.pdf)?S.pdf:[],add:Array.isArray(S.add)?S.add.filter(x=>x&&x.id&&String(x.t||"").trim()):[]}};
+  const canEd=()=>{try{return !!(state.me&&(state.me.boss||state.me.role==="admin"))||!(typeof hasServer==="function"&&hasServer())}catch(_){return false}};
+  const tabKey=s=>"s_"+s.id;
+  const fOpt=f=>f.t==="num"?{n:1}:f.t==="date"?{date:1}:f.t==="area"?{area:1}:f.t==="sel"?{sel:String(f.o||"").split(/[,;\n]/).map(x=>x.trim()).filter(Boolean)}:{};
+  function secHtml(s,own){const F=(s.f||[]).filter(f=>String(f.l||"").trim());
+    const body=F.length?`<div class="grid2">${F.map(f=>{const h=fld("svc.sx."+s.id+"."+f.k,e(f.l),fOpt(f));return f.t==="area"?`<div style="grid-column:1/-1">${h}</div>`:h}).join("")}</div>`:`<p class="note" style="margin:0">Bu bölmədə hələ sahə yoxdur — “Bölmələr” pəncərəsində sahə əlavə edin.</p>`;
+    return own?`<h2 class="sec">${e(s.t)}</h2><div class="card" data-zsx="${e(s.id)}">${body}</div>`:`<div class="card" data-zsx="${e(s.id)}"><h3>${e(s.t)}</h3>${body}</div>`}
+  /* tabs: hide + own tabs of the added sections */
+  const baseTabs=tabsFor;
+  tabsFor=function(){const L=baseTabs.apply(this,arguments);try{if(!state.rep)return L;const C=cfg(pkOf(state.rep));let out=L.filter(x=>LOCK_TABS.includes(x[0])||!C.hide.includes(x[0]));
+      const own=C.add.filter(s=>s.tab==="own");if(own.length){const at=Math.max(0,out.findIndex(x=>x[0]==="foto"||x[0]==="rep"));const ins=own.map(s=>[tabKey(s),e(s.t),s.t]);out=at>=0?out.slice(0,at).concat(ins,out.slice(at)):out.concat(ins)}
+      return out}catch(err){return L}};
+  /* content of own tabs */
+  const baseRender=renderEditor;
+  renderEditor=function(){try{if(state.rep&&/^s_/.test(state.tab||"")){const id=state.tab.slice(2),s=cfg(pkOf(state.rep)).add.find(x=>x.id===id);if(s){XSECT[state.tab]=()=>secHtml(s,true);AFTER[state.tab]=AFTER[state.tab]||(()=>{})}}}catch(_){}
+    const o=baseRender.apply(this,arguments);
+    try{const main=document.getElementById("main");if(main&&state.rep&&state.view==="edit"){const C=cfg(pkOf(state.rep));C.add.filter(s=>s.tab===state.tab&&!main.querySelector(`[data-zsx="${s.id}"]`)).forEach(s=>{const nb=main.querySelector(".nextbar");if(nb)nb.insertAdjacentHTML("beforebegin",secHtml(s,false));else main.insertAdjacentHTML("beforeend",secHtml(s,false))})}}catch(err){console.log("zssec",err)}
+    return o};
+  /* PDF: remove hidden sections, add new ones, renumber */
+  const basePaper=paperHTML;
+  const tr=s=>{try{return tl(typeof PL==="string"?PL:"az",s)}catch(_){return s}};
+  paperHTML=function(R){const h=basePaper.apply(this,arguments);try{const r=realOf(R);if(!r||r.sample&&r.id!=="zs-tpl-ed"&&false)return h;if(typeof apprOf==="function"&&apprOf(r))return h;
+      const C=cfg(pkOf(r));const vals=(r.svc&&r.svc.sx)||{};
+      const addHtml=C.add.map(s=>{const rows=cfRows((s.f||[]).filter(f=>String(f.l||"").trim()),vals[s.id]||{});if(!rows.length)return "";
+        return `<div class="blk"><h4>0. ${e(tr(s.t))}</h4><table><tbody>${rows.map(rw=>"<tr>"+rw.map(([l,v])=>`<td class="k">${l}</td><td${rw.length===1?' colspan="3"':""}>${v}</td>`).join("")+"</tr>").join("")}</tbody></table></div>`}).join("");
+      if(!C.pdf.length&&!addHtml)return h;
+      const d=document.createElement("div");d.innerHTML=h;const pp=d.querySelector(".paper")||d;
+      const H=C.pdf.map(x=>tr(x).toLocaleLowerCase("az"));
+      const tit=el=>String(el.textContent||"").replace(/^\s*\d+\.\s*/,"").trim().toLocaleLowerCase("az");
+      [...pp.children].forEach(b=>{const h4=b.querySelector(":scope>h4");if(!h4)return;const t=tit(h4);if(H.some(x=>x&&t.startsWith(x)))b.remove()});
+      if(addHtml){const blocks=[...pp.children].filter(b=>b.querySelector(":scope>h4"));const cn=tr("Nəticə və tövsiyələr").toLocaleLowerCase("az");
+        const at=blocks.find(b=>tit(b.querySelector(":scope>h4")).startsWith(cn))||pp.querySelector(":scope>.sigwrap");
+        if(at)at.insertAdjacentHTML("beforebegin",addHtml);else pp.insertAdjacentHTML("beforeend",addHtml)}
+      let n=0;[...pp.children].forEach(b=>{const h4=b.querySelector(":scope>h4");if(!h4)return;const m=/^(\s*)(\d+)\.(\s)/.exec(h4.firstChild&&h4.firstChild.nodeType===3?h4.firstChild.textContent:"");if(!m)return;n++;h4.firstChild.textContent=h4.firstChild.textContent.replace(/^(\s*)\d+\./,"$1"+n+".")});
+      return d.innerHTML}catch(err){console.log("zssec pdf",err);return h}};
+  /* manager window */
+  function sampleFor(pk,tp){const r=sampleReport(state.settings);const R=realOf(r);R.svc.type=(PROFS.find(x=>x[0]===pk)?{prof:"Planlı profilaktik servis",call:"Qəza çağırışı",inst:"Quraşdırma / işə salma",upd:"Yenilənmə / dəyişdirilmə",bat:"Akkumulyator testi",rep:"Təmir"}[pk]:"Planlı profilaktik servis");return r}
+  function tabsOf(pk,tp){const keep=state.rep,kt=CUR_TYPE;try{state.rep=sampleFor(pk);if(TYPES[tp])useType(tp,realOf(state.rep).devices[0]);return baseTabs().map(x=>[x[0],x[2]||x[1]])}catch(err){return []}finally{state.rep=keep;try{if(kt&&TYPES[kt])useType(kt,keep&&state.cur?keep.devices[state.di||0]:undefined)}catch(_){CUR_TYPE=kt}}}
+  function pdfOf(pk){const keep=state.rep,kt=CUR_TYPE,kc=state.cur,kd=state.di;try{const r=sampleFor(pk);const d=document.createElement("div");d.innerHTML=basePaper(r,null,"az");
+      return [...d.querySelectorAll(".paper>.blk>h4,.paper>.sigwrap>h4")].map(h=>String(h.textContent).replace(/^\s*\d+\.\s*/,"").replace(/\s+—\s+\d+$/,"").trim()).filter((x,i,a)=>x&&a.indexOf(x)===i)}catch(err){return []}finally{state.rep=keep;state.cur=kc;state.di=kd;CUR_TYPE=kt}}
+  function open(pk0){if(!canEd()){if(typeof toast==="function")toast("Bölmələri rəhbər və servis müdiri dəyişir");return}
+    const T0=cl(raw()||{});T0.secs=T0.secs||{};let pk=pk0||"prof",tp=(typeof TYPE_ORDER!=="undefined"&&TYPE_ORDER.includes("ups"))?"ups":(TYPE_ORDER||[])[0];
+    const W=()=>{const S=T0.secs[pk]=T0.secs[pk]||{};S.hide=S.hide||[];S.pdf=S.pdf||[];S.add=S.add||[];return S};
+    const ov=document.createElement("div");ov.className="zsSecOv";document.body.appendChild(ov);
+    function draw(){const S=W(),TB=tabsOf(pk,tp),PD=pdfOf(pk);S.pdf.forEach(x=>{if(!PD.includes(x))PD.push(x)});
+      const tabOpts=[["own","Ayrıca bölmə (öz düyməsi)"]].concat(TB.filter(x=>!/^s_/.test(x[0])).map(x=>[x[0],"“"+RNM(x[1])+"” bölməsinin sonunda"]));
+      ov.innerHTML=`<div class="zsSecBox" role="dialog" aria-label="Bölmələr"><div class="zsSecHd"><b>☰ Hesabatın bölmələri</b><button class="btn sm ghost" data-x aria-label="Bağla">✕</button></div>
+       <div class="zsSecBd">
+        <label class="f"><span>Servis növü</span><select id="zsSecP">${PROFS.map(([k,l])=>`<option value="${k}"${k===pk?" selected":""}>${e(l)}</option>`).join("")}</select></label>
+        <label class="f"><span>Cihaz növü (yalnız siyahını göstərmək üçün)</span><select id="zsSecT">${TYPE_ORDER.filter(k=>TYPES[k]).map(k=>`<option value="${k}"${k===tp?" selected":""}>${e(TYPES[k].title)}</option>`).join("")}</select></label>
+        <h4>1. Redaktordakı bölmələr (düymələr)</h4><p class="note">İşarəni götürsəniz, həmin bölmə bu servis növünün hesabatlarında görünməz.</p>
+        <div class="zsSecL">${TB.filter(x=>!/^s_/.test(x[0])).map(([k,l])=>`<label class="zsChk"><input type="checkbox" data-tab="${k}"${!S.hide.includes(k)?" checked":""}${LOCK_TABS.includes(k)?" disabled":""}> ${e(RNM(l))}${LOCK_TABS.includes(k)?' <span class="note">(həmişə)</span>':""}</label>`).join("")}</div>
+        <h4>2. PDF hesabatın bölmələri</h4><p class="note">İşarəsi götürülən bölmə PDF-ə düşmür; nömrələr özü yenidən sıralanır. Təsdiqlənmiş köhnə hesabatlar dəyişmir.</p>
+        <div class="zsSecL">${PD.map(x=>`<label class="zsChk"><input type="checkbox" data-pdf="${e(x)}"${!S.pdf.includes(x)?" checked":""}> ${e(RNM(x))}</label>`).join("")}</div>
+        <h4>3. Yeni bölmələr (öz başlığınız və sahələriniz)</h4>
+        ${S.add.map((s,i)=>`<div class="zsSecN"><div class="grid2"><label class="f"><span>Başlıq</span><input data-st="${i}" value="${e(s.t)}" placeholder="məs. Generator yoxlaması"></label>
+          <label class="f"><span>Harada görünsün</span><select data-sw="${i}">${tabOpts.map(([k,l])=>`<option value="${k}"${(s.tab||"own")===k?" selected":""}>${e(l)}</option>`).join("")}</select></label></div>
+          ${(s.f||[]).map((f,j)=>`<div class="zsSecF"><input data-fl="${i}.${j}" value="${e(f.l)}" placeholder="Sahənin adı"><select data-ft="${i}.${j}">${FT.map(([k,l])=>`<option value="${k}"${f.t===k?" selected":""}>${l}</option>`).join("")}</select>${f.t==="sel"?`<input data-fo="${i}.${j}" value="${e(f.o)}" placeholder="Seçimlər, vergüllə">`:""}<button class="btn sm danger" data-fd="${i}.${j}" aria-label="Sahəni sil">✕</button></div>`).join("")}
+          <div class="actions" style="margin-top:6px"><button class="btn sm" data-fa="${i}">+ Sahə</button><button class="btn sm danger" data-sd="${i}" style="margin-left:auto">Bölməni sil</button></div></div>`).join("")}
+        <button class="btn" id="zsSecAdd">+ Yeni bölmə əlavə et</button>
+       </div><div class="zsSecFt"><span class="note" id="zsSecMsg"></span><button class="btn ghost" data-x>Ləğv et</button><button class="btn pri" id="zsSecSave">Yadda saxla</button></div></div>`;
+      bind()}
+    function bind(){const S=W(),q=s=>ov.querySelectorAll(s);
+      q("[data-x]").forEach(b=>b.onclick=()=>ov.remove());
+      ov.querySelector("#zsSecP").onchange=ev=>{pk=ev.target.value;draw()};ov.querySelector("#zsSecT").onchange=ev=>{tp=ev.target.value;draw()};
+      q("[data-tab]").forEach(c=>c.onchange=()=>{const k=c.dataset.tab;S.hide=S.hide.filter(x=>x!==k);if(!c.checked){S.hide.push(k);(TAB_PDF[k]||[]).forEach(t=>{if(!S.pdf.includes(t))S.pdf.push(t)})}else{(TAB_PDF[k]||[]).forEach(t=>{S.pdf=S.pdf.filter(x=>x!==t)})}draw()});
+      q("[data-pdf]").forEach(c=>c.onchange=()=>{const k=c.dataset.pdf;S.pdf=S.pdf.filter(x=>x!==k);if(!c.checked)S.pdf.push(k)});
+      q("[data-st]").forEach(i=>i.oninput=()=>{S.add[+i.dataset.st].t=i.value});
+      q("[data-sw]").forEach(i=>i.onchange=()=>{S.add[+i.dataset.sw].tab=i.value});
+      const ij=s=>s.split(".").map(Number);
+      q("[data-fl]").forEach(i=>i.oninput=()=>{const [a,b]=ij(i.dataset.fl);S.add[a].f[b].l=i.value});
+      q("[data-fo]").forEach(i=>i.oninput=()=>{const [a,b]=ij(i.dataset.fo);S.add[a].f[b].o=i.value});
+      q("[data-ft]").forEach(i=>i.onchange=()=>{const [a,b]=ij(i.dataset.ft);S.add[a].f[b].t=i.value;draw()});
+      q("[data-fd]").forEach(b=>b.onclick=()=>{const [a,c]=ij(b.dataset.fd);S.add[a].f.splice(c,1);draw()});
+      q("[data-fa]").forEach(b=>b.onclick=()=>{const s=S.add[+b.dataset.fa];s.f=s.f||[];s.f.push({k:"f"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),l:"",t:"text",o:""});draw();const L=ov.querySelectorAll(`[data-fl^="${b.dataset.fa}."]`);if(L.length)L[L.length-1].focus()});
+      q("[data-sd]").forEach(b=>b.onclick=()=>{const s=S.add[+b.dataset.sd];if(!confirm("“"+(s.t||"Yeni bölmə")+"” bölməsi silinsin? Əvvəl yazılmış məlumatlar hesabatlarda qalır, amma görünməyəcək."))return;S.add.splice(+b.dataset.sd,1);draw()});
+      ov.querySelector("#zsSecAdd").onclick=()=>{S.add.push({id:Date.now().toString(36),t:"",tab:"own",f:[{k:"f"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),l:"",t:"text",o:""}]});draw();const L=ov.querySelectorAll("[data-st]");if(L.length)L[L.length-1].focus()};
+      ov.querySelector("#zsSecSave").onclick=async()=>{const msg=t=>ov.querySelector("#zsSecMsg").textContent=t;
+        for(const k in T0.secs){const X=T0.secs[k];X.add=(X.add||[]).map(s=>({id:s.id,t:String(s.t||"").trim().slice(0,90),tab:s.tab||"own",f:(s.f||[]).map(f=>({k:String(f.k).replace(/[^\w]/g,"").slice(0,24),l:String(f.l||"").trim().slice(0,80),t:FT.some(x=>x[0]===f.t)?f.t:"text",o:String(f.o||"").slice(0,400)})).filter(f=>f.l)}));
+          if(X.add.some(s=>!s.t)){msg("Yeni bölmənin başlığını yazın");return}}
+        const b=ov.querySelector("#zsSecSave");b.disabled=true;msg("Saxlanılır…");
+        try{await ZSTPL.saveT(T0);ov.remove();if(typeof toast==="function")toast("Bölmələr saxlanıldı — bütün işçilərə tətbiq olunur");try{if(state.view==="edit"&&state.rep)renderEditor()}catch(_){}}
+        catch(err){b.disabled=false;msg("Alınmadı: "+(err&&err.message==="forbidden"?"yalnız rəhbər / servis müdiri":(err&&err.message)||err))}}}
+    draw()}
+  window.ZSSEC={open,cfg};
+  /* buttons: in the template card (Ayarlar) and in the template-editor banner */
+  function inject(){try{const c=document.getElementById("tplCard");if(c&&!c.querySelector("#zsSecBtn")&&canEd()){const a=c.querySelector(".actions")||c;const b=document.createElement("button");b.className="btn";b.id="zsSecBtn";b.type="button";b.textContent="☰ Bölmələr — gizlət / yeni bölmə əlavə et";b.onclick=()=>open();a.appendChild(b)}
+      const ban=document.querySelector(".zsEdBan .r");if(ban&&!ban.querySelector("#zsSecBtn2")){const s=document.createElement("span");s.className="zsI t";s.id="zsSecBtn2";s.setAttribute("role","button");s.tabIndex=0;s.textContent="☰ Bölmələr";s.onclick=()=>open(state.rep?pkOf(state.rep):"prof");const d=ban.querySelector("#zsEdDone");if(d)d.before(s);else ban.appendChild(s)}}catch(_){}}
+  new MutationObserver(()=>inject()).observe(document.documentElement,{childList:true,subtree:true});
+  const st=document.createElement("style");st.textContent=`.zsSecOv{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:10px}
+.zsSecBox{background:var(--card,#fff);color:inherit;border-radius:12px;width:min(720px,100%);max-height:94vh;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.zsSecHd,.zsSecFt{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line,#ddd)}.zsSecHd b{flex:1;font-size:16px}.zsSecFt{border-top:1px solid var(--line,#ddd);border-bottom:0}.zsSecFt .note{flex:1}
+.zsSecBd{overflow:auto;padding:10px 14px}.zsSecBd h4{margin:14px 0 2px}.zsSecL{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px 12px}
+.zsSecOv label.zsChk{display:flex!important;gap:8px;align-items:center;padding:4px 0!important;margin:0!important;min-height:0!important;height:auto!important;font-size:14px;line-height:1.3}.zsSecOv .zsSecL{align-items:start}.zsSecOv .zsChk input{height:22px!important;min-height:0!important;width:22px!important;margin:0!important;padding:0!important}.zsChk input{width:20px;height:20px;flex:none}
+.zsSecN{border:1px dashed var(--line,#ccc);border-radius:8px;padding:8px;margin:8px 0}.zsSecF{display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap}.zsSecF input{flex:1;min-width:120px}.zsSecF select{width:auto}`;
+  document.head.appendChild(st);
+})();</script>
+
 </body>
 </html>
