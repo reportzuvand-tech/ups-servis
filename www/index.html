@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="az">
 <head>
-<script>/*ZSUPD-BOOT*/window.ZS_BUILD=2026121102;window.ZS_APP="ups";(function(){
+<script>/*ZSUPD-BOOT*/window.ZS_BUILD=2026121301;window.ZS_APP="ups";(function(){
 /* installed app (phone APK / Windows): if a newer version was downloaded with "Yenilə", run that one instead of the built-in file */
 var K="zsupd."+ZS_APP;try{var L=location;if(!(L.protocol==="file:"||window.Capacitor||(L.hostname==="localhost"&&!L.port)))return;
 if(/[?&]zsorig=1/.test(L.search)||sessionStorage.getItem(K+".off"))return;var v=+localStorage.getItem(K+".v")||0;
@@ -2540,7 +2540,7 @@ function teamCard(){const R=realOf(state.rep),T=(R.svc.team||[]),lead=R.creator|
   return `<div style="margin-top:10px;padding:10px;border:1px dashed var(--line);border-radius:8px"><b>İşdə iştirak edənlər</b>
    <p class="note" style="margin:2px 0 8px">Mükafat xalı iştirakçılar arasında rol çəkisinə görə bölünür (çəkilər İşçi panelində). Hesabatı dolduran — <b>${esc(lead||"—")}</b> — avtomatik məsuldur.</p>
    ${T.map((x,i)=>`<div class="row" style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><span style="flex:1;min-width:0">${esc(x.n)}</span><select data-tmrole="${i}" style="width:auto">${Object.entries(TEAM_ROLE).map(([k,l])=>`<option value="${k}"${(x.r==="m"?"m":"k")===k?" selected":""}>${l}</option>`).join("")}</select><button class="btn sm danger" data-tmdel="${i}" aria-label="Sil">✕</button></div>`).join("")}
-   <div style="display:flex;gap:8px"><input id="tmName" list="tmList" placeholder="İşçinin adı" autocomplete="off" style="flex:1"><datalist id="tmList">${knownWorkers().filter(n=>nameKey(n)!==nameKey(lead)&&!T.some(x=>nameKey(x.n)===nameKey(n))).map(n=>`<option value="${esc(n)}">`).join("")}</datalist><button class="btn" id="tmAdd">+ Əlavə et</button></div></div>`}
+   <div style="display:flex;gap:8px"><input id="tmName" placeholder="İşçinin adı (toxun — siyahı)" autocomplete="off" autocapitalize="words" style="flex:1;min-width:0"><button class="btn" id="tmAdd">+ Əlavə et</button></div><div id="tmPick" class="tmpick" hidden></div></div>`}
 function typePicker(title,hint,onPick,onBack){
   $("#main").innerHTML=`<button class="btn ghost" id="tpBack0" style="margin-bottom:8px">← Geri</button><h2 class="sec">${esc(title)}</h2><p class="hint">${esc(hint)}</p><div class="tpick">${TYPE_ORDER.map(k=>`<button class="tcard" data-tp="${k}"><b>${esc(TYPES[k].label)}</b><span class="note">${esc(TYPES[k].chk.length)} yoxlama bəndi · ${esc(TYPES[k].meas.length)} ölçmə${TYPES[k].hasBat?" · akkumulyator testi":""}</span></button>`).join("")}</div>
   <button class="btn ghost" id="tpBack" style="margin-top:12px">← Geri</button>`;
@@ -2945,6 +2945,7 @@ const AFTER={
     const add=()=>{const n=ti.value.trim();if(!n){ti.focus();return}if(nameKey(n)===nameKey(R0.creator||R0.svc.eng)){toast("Hesabatı dolduran işçi artıq məsuldur");return}
       if(T().some(x=>nameKey(x.n)===nameKey(n))){toast("Bu işçi artıq siyahıdadır");return}T().push({n,r:"k"});rr()};
     if(ta){ta.onclick=add;ti.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();add()}}}
+    if(ti&&window.tmPickBind)tmPickBind(ti,R0,T,rr);
     document.querySelectorAll("[data-tmrole]").forEach(sl=>sl.onchange=()=>{const x=T()[+sl.dataset.tmrole];if(x){x.r=sl.value==="m"?"m":"k";rr()}});
     document.querySelectorAll("[data-tmdel]").forEach(b=>b.onclick=()=>{T().splice(+b.dataset.tmdel,1);rr()})}
   const ax=$("#addClx");if(ax)ax.onclick=()=>{(R0.cl.extra=R0.cl.extra||[]).push({id:Math.random().toString(36).slice(2,8),name:"",pos:""});rr()};
@@ -6438,5 +6439,61 @@ document.head.appendChild(css);
 }catch(e){console.log("pwr",e)}})();
 </script>
 
+<script>/* ZUVAND — işdə iştirak edənlər: toxunanda işçi siyahısı (datalist-dən asılı deyil) */
+(function(){
+  let busy=null;
+  window.tmWorkersRefresh=async function(force){
+    try{if(!state||!state.me||!state.me.key)return false}catch(_){return false}
+    const at=+(LS.get("ups.workerNamesAt")||0);if(!force&&Date.now()-at<10*60*1000)return false;
+    if(busy)return busy;
+    busy=(async()=>{let names=null;
+      for(const a of ["names","workers"]){try{const r=await api(a);const W=r.names||r.workers||[];names=W.map(w=>typeof w==="string"?{name:w}:w).filter(w=>w&&w.name&&w.active!==false).map(w=>String(w.name).trim()).filter(Boolean);break}catch(e){}}
+      busy=null;if(names&&names.length){LS.set("ups.workerNames",names);LS.set("ups.workerNamesAt",Date.now());return true}return false})();
+    return busy};
+  window.tmPickBind=function(ti,R0,T,rr){
+    const box=document.getElementById("tmPick");if(!box)return;
+    const lead=()=>R0.creator||R0.svc.eng||state.me.name||"";
+    const avail=()=>knownWorkers().filter(n=>nameKey(n)!==nameKey(lead())&&!T().some(x=>nameKey(x.n)===nameKey(n))).sort((a,b)=>a.localeCompare(b,"az"));
+    const draw=()=>{const q=ti.value.trim().toLocaleLowerCase("az");const L=avail().filter(n=>!q||n.toLocaleLowerCase("az").includes(q));
+      box.innerHTML=(L.length?L.map(n=>`<button type="button" class="tmopt" data-tmpick="${esc(n)}">👤 ${esc(n)}</button>`).join(""):`<div class="note" style="padding:6px 8px">${q?"Siyahıda yoxdur — adı yazıb «+ Əlavə et» basın":"Siyahı boşdur — adı yazıb «+ Əlavə et» basın"}</div>`);
+      box.querySelectorAll("[data-tmpick]").forEach(b=>{const go=e=>{e.preventDefault();e.stopPropagation();const n=b.dataset.tmpick;if(T().some(x=>nameKey(x.n)===nameKey(n)))return;T().push({n,r:"k"});rr()};b.addEventListener("pointerdown",go);b.addEventListener("click",go)})};
+    const show=()=>{draw();box.hidden=false};
+    ti.addEventListener("focus",show);ti.addEventListener("click",show);ti.addEventListener("input",show);
+    const out=e=>{if(!document.body.contains(box)){document.removeEventListener("pointerdown",out,true);return}if(e.target!==ti&&!box.contains(e.target))box.hidden=true};
+    document.addEventListener("pointerdown",out,true);
+    tmWorkersRefresh(false).then(ch=>{if(ch&&document.body.contains(box)&&!box.hidden)draw()});
+  };
+  const st=document.createElement("style");st.textContent=".tmpick{margin-top:6px;max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--card,#fff);display:flex;flex-wrap:wrap;gap:6px;padding:6px}.tmpick[hidden]{display:none}.tmopt{border:1px solid var(--line);background:var(--bg,#f6f7f9);color:inherit;border-radius:999px;padding:8px 12px;font:inherit;font-size:14px;cursor:pointer;min-height:38px}.tmopt:active{background:#dbeafe}";document.head.appendChild(st);
+  setTimeout(()=>{try{window.tmWorkersRefresh(false)}catch(_){}} ,3000);
+})();</script>
+<script>/* ZUVAND — datalist əvəzi: telefonda (APK/WebView) da toxunanda təklif siyahısı açılır */
+(function(){
+  const box=document.createElement("div");box.className="dlpop";box.hidden=true;let cur=null,opts=[];
+  const st=document.createElement("style");st.textContent=".dlpop{position:fixed;z-index:99999;background:var(--card,#fff);color:inherit;border:1px solid var(--line,#ccd);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);max-height:260px;overflow:auto;padding:4px}.dlpop[hidden]{display:none}.dlpop button{display:block;width:100%;text-align:left;border:0;background:none;color:inherit;font:inherit;font-size:15px;padding:10px 12px;border-radius:6px;cursor:pointer;min-height:40px}.dlpop button:hover,.dlpop button:active{background:rgba(37,99,235,.12)}";
+  document.head.appendChild(st);
+  const listOf=inp=>{const id=inp.dataset.dl;const dl=id&&document.getElementById(id);return dl?[...dl.options].map(o=>o.value).filter(Boolean):[]};
+  const place=()=>{if(!cur||!document.body.contains(cur)){hide();return}const r=cur.getBoundingClientRect();const H=Math.min(260,box.scrollHeight||260);
+    const below=window.innerHeight-r.bottom;box.style.left=Math.max(4,r.left)+"px";box.style.width=Math.max(160,r.width)+"px";
+    if(below<H+8&&r.top>below){box.style.top="";box.style.bottom=(window.innerHeight-r.top+2)+"px"}else{box.style.bottom="";box.style.top=(r.bottom+2)+"px"}};
+  const draw=()=>{if(!cur)return;const q=cur.value.trim().toLocaleLowerCase("az");const all=listOf(cur);
+    opts=all.filter(v=>!q||v.toLocaleLowerCase("az").includes(q)).filter(v=>v.toLocaleLowerCase("az")!==q).slice(0,60);
+    if(!opts.length){box.hidden=true;return}
+    box.innerHTML=opts.map((v,i)=>`<button type="button" data-i="${i}"></button>`).join("");box.querySelectorAll("button").forEach((b,i)=>b.textContent=opts[i]);
+    box.hidden=false;place()};
+  const hide=()=>{box.hidden=true;cur=null};
+  const pick=v=>{const inp=cur;if(!inp)return;inp.value=v;hide();inp.dispatchEvent(new Event("input",{bubbles:true}));inp.dispatchEvent(new Event("change",{bubbles:true}))};
+  box.addEventListener("pointerdown",e=>{e.preventDefault();const b=e.target.closest("button");if(b)pick(opts[+b.dataset.i])});
+  box.addEventListener("mousedown",e=>e.preventDefault());
+  const enh=inp=>{if(inp.dataset.dl)return;const id=inp.getAttribute("list");if(!id)return;inp.dataset.dl=id;inp.removeAttribute("list");inp.setAttribute("autocomplete","off")};
+  const scan=root=>{(root.querySelectorAll?root:document).querySelectorAll("input[list]").forEach(enh)};
+  document.addEventListener("focusin",e=>{const t=e.target;if(t&&t.tagName==="INPUT"){if(t.getAttribute("list"))enh(t);if(t.dataset.dl){cur=t;draw()}}});
+  document.addEventListener("click",e=>{const t=e.target;if(t&&t.tagName==="INPUT"&&t.dataset.dl){cur=t;draw()}},true);
+  document.addEventListener("input",e=>{const t=e.target;if(t&&t.dataset&&t.dataset.dl&&t===cur)draw()});
+  document.addEventListener("focusout",e=>{if(e.target===cur)setTimeout(()=>{if(document.activeElement!==cur)hide()},150)});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!box.hidden)hide()});
+  window.addEventListener("resize",place);document.addEventListener("scroll",()=>{if(!box.hidden)place()},true);
+  const go=()=>{document.body.appendChild(box);scan(document);new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1){if(n.matches&&n.matches("input[list]"))enh(n);else if(n.querySelector)scan(n)}}).observe(document.body,{childList:true,subtree:true})};
+  if(document.body)go();else document.addEventListener("DOMContentLoaded",go);
+})();</script>
 </body>
 </html>
