@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="az">
 <head>
-<script>/*ZSUPD-BOOT*/window.ZS_BUILD=2026121303;window.ZS_APP="ups";(function(){
+<script>/*ZSUPD-BOOT*/window.ZS_BUILD=2026121601;window.ZS_APP="ups";(function(){
 /* installed app (phone APK / Windows): if a newer version was downloaded with "Yenilə", run that one instead of the built-in file */
 var K="zsupd."+ZS_APP;try{var L=location;if(!(L.protocol==="file:"||window.Capacitor||(L.hostname==="localhost"&&!L.port)))return;
 if(/[?&]zsorig=1/.test(L.search)||sessionStorage.getItem(K+".off"))return;var v=+localStorage.getItem(K+".v")||0;
@@ -4235,7 +4235,7 @@ async function renderStaff(){if(!svCan("staff")){toast("İşçi paneli yalnız r
   try{if(!state.itemRows)state.itemRows=await loadItems((k,n)=>{const m=$("#stMsg");if(m)m.textContent="Köhnə hesabatlar oxunur… "+k+"/"+n});await loadRatings(true)}catch(e){}
   if(state.view!=="staff")return;
   const draw=()=>{const P=state.stP,R=state.ratings||{},OT=onTimeMap(),IT={};(state.itemRows||[]).forEach(x=>{const o=IT[x.id]=IT[x.id]||{bad:0,rep:0};if(x.kind==="Yararsız")o.bad++;else o.rep++});
-    const reps=listItems().filter(s=>!(state.reports[s.id]&&state.reports[s.id].sample)&&inPeriod(s.date,P));
+    const reps=(window.zsFillFix||(x=>x))(listItems().filter(s=>!(state.reports[s.id]&&state.reports[s.id].sample)&&inPeriod(s.date,P)));
     const W={};reps.forEach(s=>{const k=whoOf(s),w=W[k]=W[k]||{name:k,list:[],plan:0,em:0,diag:0,other:0,dev:0,ok:0,late:0,fill:[],bad:0,rep:0,sc:[]};
       w.list.push(s);const t=s.type||"";if(t==="Planlı profilaktik servis"||!t)w.plan++;else if(t==="Qəza çağırışı")w.em++;else if(t==="Diaqnostika")w.diag++;else w.other++;
       w.dev+=s.devn||1;if(s.id in OT){if(OT[s.id]<=7)w.ok++;else w.late++}if(s.fill!=null&&s.fill!=="")w.fill.push(+s.fill);
@@ -5275,19 +5275,24 @@ window.ZSLOC=(function(){
     ov.querySelectorAll("[data-lx]").forEach(b=>b.onclick=()=>{ov.remove();res(b.dataset.lx==="1")});document.body.appendChild(ov)})}
   function fg(){if(!navigator.geolocation||watchId!==null)return;mode=mode||"fg";
     try{watchId=navigator.geolocation.watchPosition(p=>onPos({la:p.coords.latitude,lo:p.coords.longitude,a:p.coords.accuracy,t:p.timestamp}),()=>{},{enableHighAccuracy:true,maximumAge:60000,timeout:120000})}catch(e){}}
-  let asking=null;
-  async function start(){if(started||!cfg||!cfg.me)return;if(!lsg(KOK,0)){if(!asking)asking=consent().finally(()=>{setTimeout(()=>{asking=null},0)});const ok=await asking;if(!ok)return;lss(KOK,1)}if(started)return;started=true;
+  let asking=null,stAt=0,stErr="",stConsent=null;
+  const plat=()=>isNative()?"android":/iPhone|iPad|iPod/i.test(navigator.userAgent)?"ios":/Windows/i.test(navigator.userAgent)?"win":/Android/i.test(navigator.userAgent)?"andweb":"web";
+  async function permState(){try{if(navigator.permissions&&navigator.permissions.query){const q=await navigator.permissions.query({name:"geolocation"});return q.state}}catch(e){}return "?"}
+  async function status(force){if(!srv()||!(state.me&&state.me.personal))return;if(!force&&Date.now()-stAt<10*60000)return;stAt=Date.now();
+    try{await api("loc_status",{st:{mode:started?mode:"none",perm:await permState(),plat:plat(),build:+window.ZS_BUILD||0,consent:stConsent==null?(lsg(KOK,0)?1:0):(stConsent?1:0),plug:BG()?1:0,err:stErr.slice(0,120),fix:last?last.t:0,q:lsg(KQ,[]).length,vis:document.hidden?0:1}})}catch(e){}}
+  async function start(){if(started||!cfg||!cfg.me)return;if(!lsg(KOK,0)){if(!asking)asking=consent().finally(()=>{setTimeout(()=>{asking=null},0)});const ok=await asking;stConsent=!!ok;if(!ok){status(true);return}lss(KOK,1)}if(started)return;started=true;
     const bg=BG();
-    if(bg&&bg.addWatcher){try{mode="bg";bgId=await bg.addWatcher({backgroundTitle:"ZUVAND Servis — yer izlənir",backgroundMessage:"İş yeri rəhbərə göndərilir",requestPermissions:true,stale:false,distanceFilter:20},
-        (loc,err)=>{if(err){if(err.code==="NOT_AUTHORIZED"){toast("Yerə icazə verilməyib — telefonun ayarlarında ZUVAND Servis üçün “Yer: Həmişə” seçin",8000);try{bg.openSettings()}catch(e){}}return}
-          if(loc)onPos({la:loc.latitude,lo:loc.longitude,a:loc.accuracy,t:loc.time||Date.now()})})}catch(e){mode="fg";fg()}}
+    if(bg&&bg.addWatcher){try{mode="bg";bgId=await bg.addWatcher({backgroundTitle:"ZUVAND Servis — yer izlənir",backgroundMessage:"İş yeri rəhbərə göndərilir",requestPermissions:true,stale:false,distanceFilter:0},
+        (loc,err)=>{if(err){stErr=String(err.code||err.message||err);status(true);if(err.code==="NOT_AUTHORIZED"){toast("Yerə icazə verilməyib — telefonun ayarlarında ZUVAND Servis üçün “Yer: Həmişə” seçin",8000);try{bg.openSettings()}catch(e){}}return}
+          if(loc)onPos({la:loc.latitude,lo:loc.longitude,a:loc.accuracy,t:loc.time||Date.now()})})}catch(e){stErr="bg:"+String(e&&e.message||e);mode="fg";fg()}}
     else{mode="fg";fg()}
+    setTimeout(()=>status(true),20000);
     timer=setInterval(tick,60000);setTimeout(tick,4000);
-    document.addEventListener("visibilitychange",()=>{if(!document.hidden){flush();if(mode==="fg"&&watchId===null)fg()}})}
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden){flush();status(false);if(mode==="fg"&&watchId===null)fg();tick()}})}
   function stop(){started=false;try{if(watchId!==null)navigator.geolocation.clearWatch(watchId)}catch(e){}watchId=null;
     try{const bg=BG();if(bg&&bgId)bg.removeWatcher({id:bgId})}catch(e){}bgId=null;clearInterval(timer);timer=null}
-  function getPos(){try{if(last||!navigator.geolocation)return;navigator.geolocation.getCurrentPosition(p=>onPos({la:p.coords.latitude,lo:p.coords.longitude,a:p.coords.accuracy,t:p.timestamp}),()=>{},{enableHighAccuracy:false,timeout:20000,maximumAge:300000})}catch(e){}}
-  function tick(){if(!started)return;if(!last)getPos();const ev=((cfg&&cfg.every)||3)*60000;if(last&&Date.now()-lastQ>=ev-5000)queue(mode);else flush();try{geoRep()}catch(e){}
+  function getPos(){try{if(!navigator.geolocation)return;navigator.geolocation.getCurrentPosition(p=>onPos({la:p.coords.latitude,lo:p.coords.longitude,a:p.coords.accuracy,t:p.timestamp}),()=>{},{enableHighAccuracy:false,timeout:20000,maximumAge:300000})}catch(e){}}
+  function tick(){if(!started)return;status(false);if(!last||Date.now()-(last.t||0)>((cfg&&cfg.every)||3)*60000*2)getPos();const ev=((cfg&&cfg.every)||3)*60000;if(last&&Date.now()-lastQ>=ev-5000)queue(mode);else flush();try{geoRep()}catch(e){}
     if(Date.now()-cfgAt>30*60000)loadCfg()}
   async function loadCfg(){if(!srv())return;cfgAt=Date.now();try{const r=await api("loc_cfg",{});cfg=r.cfg||null;lss(KCFG,cfg)}catch(e){}
     if(cfg&&cfg.me)start();else if(started)stop()}
@@ -5340,7 +5345,7 @@ window.ZSLOC=(function(){
     await loadLast(true);clearInterval(S.timer);S.timer=setInterval(()=>{const c=document.getElementById("locCard");if(state.view!=="staff"||!c){clearInterval(S.timer);return}if(c.open&&!S.wid)loadLast(false)},60000)}
   async function loadLast(fit){let r;try{r=await api("loc_last",{})}catch(e){const l=document.getElementById("locList");if(l)l.innerHTML=`<p class="note">Yerlər alınmadı: ${esc(e&&e.data&&e.data.error||e.message||"")}</p>`;return}
     S.data=r;const u=document.getElementById("locUpd");if(u)u.textContent="· yeniləndi "+new Date().toLocaleTimeString("az-AZ",{hour:"2-digit",minute:"2-digit"});drawLast(fit);setBox()}
-  function drawLast(fit){const r=S.data;if(!r)return;const W=r.workers||[],L=r.last||[],off=(r.cfg&&r.cfg.off)||[],byW={};L.forEach(x=>byW[x.w]=x);
+  function drawLast(fit){const r=S.data;if(!r)return;const W=r.workers||[],L=r.last||[],off=(r.cfg&&r.cfg.off)||[],byW={},ST=r.st||{};L.forEach(x=>byW[x.w]=x);
     const rows=W.map((w,i)=>({w,p:byW[w.id],c:COL[i%COL.length]})).sort((a,b)=>((b.p&&b.p.t)||0)-((a.p&&a.p.t)||0));
     if(S.map&&window.L&&!S.wid){S.layer.clearLayers();const B=[];rows.forEach(x=>{if(!x.p)return;const old=Date.now()-x.p.t>30*60000;
         const mk=window.L.circleMarker([x.p.la,x.p.lo],{radius:9,color:"#fff",weight:2,fillColor:old?"#9AA3A0":x.c,fillOpacity:.95}).addTo(S.layer);
@@ -5349,10 +5354,21 @@ window.ZSLOC=(function(){
     const l=document.getElementById("locList");if(!l)return;const on=!r.cfg||r.cfg.on;
     l.innerHTML=(on?"":`<p class="note" style="color:var(--bad)">İzləmə söndürülüb — telefonlar yer göndərmir.</p>`)+`<div style="display:grid;gap:4px">${rows.map(x=>`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:5px 0">
         <span style="width:12px;height:12px;border-radius:50%;background:${x.p&&Date.now()-x.p.t<30*60000?x.c:"#9AA3A0"};flex:none"></span><b style="min-width:120px">${esc(x.w.name)}</b>
-        <span class="note" style="flex:1">${off.includes(x.w.id)?"izlənmir":x.p?ago(x.p.t)+(x.p.a?" · ±"+Math.round(x.p.a)+" m":"")+(x.p.bt!=null?" · 🔋"+x.p.bt+"%":""):"hələ yer göndərməyib — işçi telefonda proqramı açıb “Razıyam” demək və yerə icazə verməlidir"}</span>
+        <span class="note" style="flex:1">${off.includes(x.w.id)?"izlənmir":x.p?ago(x.p.t)+(x.p.a?" · ±"+Math.round(x.p.a)+" m":"")+(x.p.bt!=null?" · 🔋"+x.p.bt+"%":""):"hələ yer göndərməyib"}${off.includes(x.w.id)?"":locWhy(ST[x.w.id],x.p)}</span>
         ${x.p?`<button class="btn sm" data-lsh="${esc(x.w.id)}">Xəritədə</button>`:""}<button class="btn sm" data-lrt="${esc(x.w.id)}">Marşrut</button></div>`).join("")}</div>`;
     l.querySelectorAll("[data-lsh]").forEach(b=>b.onclick=()=>{const p=byW[b.dataset.lsh];if(S.wid){S.wid="";drawLast(false)}if(S.map&&p){S.map.setView([p.la,p.lo],16);document.getElementById("locMap").scrollIntoView({behavior:"smooth",block:"center"})}else if(p)window.open(mapLink(p),"_blank")});
     l.querySelectorAll("[data-lrt]").forEach(b=>b.onclick=()=>route(b.dataset.lrt,S.date||today()))}
+  /* why a phone does (not) send — the phone reports its state every 10 min */
+  function locWhy(st,p){const B=t=>`<br><span style="color:${t[0]}">${t[1]}</span>`;
+    if(!st)return B(["var(--muted)",p?"Telefonun vəziyyəti hələ gəlməyib (telefondakı proqram yenilənəndən sonra görünəcək)":"Telefon hələ qoşulmayıb: işçi proqrama <b>öz şəxsi açarı</b> ilə daxil olmalı, açanda “Razıyam” deyib yerə icazə verməlidir"]);
+    const pl={android:"Android (APK)",ios:"iPhone",win:"Windows",andweb:"Android brauzer",web:"brauzer"}[st.plat]||st.plat||"?",o=[];
+    if(st.consent===0)return B(["var(--bad)","⚠ "+pl+": işçi izləməyə razılıq verməyib (“Sonra” basıb) — proqramı açanda “Razıyam” basmalıdır"]);
+    if(st.perm==="denied"||/NOT_AUTHORIZED/.test(st.err||""))return B(["var(--bad)","⚠ "+pl+": yerə icazə verilməyib — telefonun Ayarlar → Proqramlar → "+(window.ZS_APP==="ups"?"UPS Servis":"ZUVAND Servis")+" → İcazələr → Yer → <b>“Həmişə icazə ver”</b>"]);
+    if(st.plat==="ios"||st.plat==="web"||st.plat==="andweb")o.push(["var(--warn)","⚠ "+pl+": yalnız proqram açıq olanda göndərir (bu versiyada arxa planda izləmə mümkün deyil)"]);
+    else if(st.plat==="android"&&(!st.plug||st.mode==="fg"))o.push(["var(--warn)","⚠ Köhnə APK — yalnız proqram açıq olanda göndərir. Bu telefona yeni APK quraşdırılmalıdır"]);
+    else if(st.mode==="bg")o.push(["var(--ok)","✓ "+pl+": arxa planda izlənir"+(p&&Date.now()-p.t>3*3600000?" — amma uzun müddətdir yer gəlmir: telefonda “Batareya qənaəti / Optimallaşdırma”dan bu proqramı çıxarın":"")]);
+    if(st.q>20)o.push(["var(--warn)",st.q+" nöqtə telefonda gözləyir (internet yoxdur?)"]);
+    return o.map(B).join("")+`<br><span class="note">son əlaqə: ${st.at?ago(st.at):"—"}</span>`}
   async function route(wid,date){S.wid=wid;S.date=date;const w=((S.data&&S.data.workers)||[]).find(x=>x.id===wid)||{name:""},box=document.getElementById("locRoute");if(!box)return;
     box.innerHTML=`<div style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:8px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>Marşrut — ${esc(w.name)}</b><input type="date" id="locDate" value="${esc(date)}" style="width:auto;min-height:0"><button class="btn sm" id="locPrev">‹ Əvvəlki gün</button><button class="btn sm" id="locNext">Növbəti gün ›</button><span style="flex:1"></span><button class="btn sm ghost" id="locX">Bağla — hamının son yeri</button></div><div id="locRInfo" class="note" style="margin-top:6px">Yüklənir…</div></div>`;
     const sh=d=>{const x=new Date(date+"T12:00:00Z");x.setUTCDate(x.getUTCDate()+d);route(wid,x.toISOString().slice(0,10))};
@@ -5987,7 +6003,7 @@ async function hrBonus(ym){
     if(!state.itemRows)state.itemRows=await loadItems(()=>{});
     await loadRatings(false);
     const R=state.ratings||{},OT=onTimeMap(),IT={};(state.itemRows||[]).forEach(x=>{const o=IT[x.id]=IT[x.id]||{bad:0,rep:0};if(x.kind==="Yararsız")o.bad++;else o.rep++});
-    const reps=listItems().filter(s=>!(state.reports[s.id]&&state.reports[s.id].sample)&&String(s.date||"").slice(0,7)===ym);
+    const reps=(window.zsFillFix||(x=>x))(listItems().filter(s=>!(state.reports[s.id]&&state.reports[s.id].sample)&&String(s.date||"").slice(0,7)===ym));
     const W={},mk=k=>W[k]=W[k]||{name:k,list:[],plan:0,em:0,diag:0,other:0,dev:0,ok:0,late:0,fill:[],bad:0,rep:0,sc:[]};
     reps.forEach(s=>{const k=whoOf(s),w=mk(k);w.list.push(s);const t=s.type||"";if(t==="Planlı profilaktik servis"||!t)w.plan++;else if(t==="Qəza çağırışı")w.em++;else if(t==="Diaqnostika")w.diag++;else w.other++;
       w.dev+=s.devn||1;if(s.id in OT){if(OT[s.id]<=7)w.ok++;else w.late++}if(s.fill!=null&&s.fill!=="")w.fill.push(+s.fill);
@@ -6724,6 +6740,57 @@ body.zsLayOn.lay-top #main>.actions>.btn:not(#bNew),body.zsLayOn.lay-side #main>
   /* PDF: design class + colour on the report paper */
   if(typeof paperHTML==="function"){const base=paperHTML;paperHTML=function(){const h=base.apply(this,arguments);try{const L=L0(),d=["modern","min","corp","compact","formal"].includes(L.pdfd)?"pd-"+L.pdfd:"",fs=L.pdffs==="s"||L.pdffs==="l"?"pd-fs-"+L.pdffs:"",c=/^#[0-9a-f]{6}$/i.test(L.pdfc||"")?L.pdfc:"";
       if(!d&&!fs&&!c)return h;return h.replace(/<div class="paper([^"]*)"([^>]*)>/,(m,cls,rest)=>{let st=c?` style="--paper-head:${c};--pd-acc:${c}"`:"";if(c&&/style="/.test(rest)){rest=rest.replace(/style="/,`style="--paper-head:${c};--pd-acc:${c};`);st=""}return `<div class="paper${cls}${d?" "+d:""}${fs?" "+fs:""}"${rest}${st}>`})}catch(err){return h}}}
+})();</script>
+
+<script>/* ZUVAND — hesabatın DOLULUĞU (mükafat üçün): hər servis növü öz bölmələrinə görə ölçülür (quraşdırma, yenilənmə, qəza, təmir …), gizlədilən bölmələr sayılmır */
+(function(){
+  const SKIP=["svc","ups","rep","foto","kit","usrc","ubad"];
+  const val=el=>el.tagName==="SELECT"?String(el.value||""):el.tagName==="TEXTAREA"?String(el.value||el.textContent||""):String(el.getAttribute("value")??el.value??"");
+  const optional=p=>/(\.n|\.note|note|qeyd|\.cfg|\.extra)$/i.test(p||"");
+  function count(div){let it=0,f=0;
+    div.querySelectorAll(".citem").forEach(c=>{if(!c.querySelector("[aria-pressed]"))return;it++;if(c.querySelector('[aria-pressed="true"]'))f++});
+    div.querySelectorAll(".mrow").forEach(m=>{const I=[...m.querySelectorAll("[data-path]")];if(!I.length)return;it++;if(I.some(x=>val(x).trim()))f++});
+    div.querySelectorAll("input[data-path],select[data-path],textarea[data-path]").forEach(x=>{if(x.closest(".citem,.mrow"))return;const t=(x.getAttribute("type")||"").toLowerCase();if(["checkbox","hidden","file","radio"].includes(t)||x.disabled||x.readOnly)return;if(optional(x.dataset.path))return;it++;if(val(x).trim())f++});
+    div.querySelectorAll(".seg").forEach(s=>{if(s.closest(".citem"))return;if(!s.querySelector("[data-xset],[data-set]"))return;it++;if(s.querySelector('[aria-pressed="true"]'))f++});
+    return [it,f]}
+  function hidden(r){try{return (window.ZSSEC&&ZSSEC.cfg((()=>{const p=SVC_PROF(r);return p==="diag"?"prof":p})()).hide)||[]}catch(_){return []}}
+  const old=fillOf;
+  function fillNew(r0){const r=realOf(r0);if(!r||!Array.isArray(r.devices))return null;let P="prof";try{P=SVC_PROF(r)}catch(_){}
+    const H=hidden(r);
+    if(P==="prof"&&!H.length)return old(r);
+    const keep={rep:state.rep,cur:state.cur,di:state.di,tab:state.tab,T:CUR_TYPE,D:CUR_DEV};let sum=0,n=0;
+    try{state.rep=r;r.devices.forEach((d,i)=>{try{state.di=i;useType(d.type,d);state.cur=devProxy(r,i);
+        let tabs=tabsFor().map(x=>x[0]).filter(k=>!SKIP.includes(k));
+        if(P==="prof"){/* the old weights (ölçmə 40, yoxlama 40, işlər 20), only for the parts that are shown */
+          const V=state.cur,W=[];
+          if(tabs.includes("meas")){const mi=MEAS.map((m,j)=>j).filter(j=>mPh(V,j)>0),mf=mi.filter(j=>d.meas[j]&&d.meas[j].v.slice(0,mPh(V,j)).some(x=>String(x??"").trim()!=="")).length;W.push([40,mi.length?mf/mi.length:1])}
+          if(tabs.includes("chk")){const ci=CHK.map((c,j)=>j).filter(j=>!chkHidden(V,j)),cf=ci.filter(j=>d.chk[j]&&d.chk[j].s).length;W.push([40,ci.length?cf/ci.length:1])}
+          if(tabs.includes("work")){const wf=d.works.filter(Boolean).length;W.push([20,d.works.length?wf/d.works.length:1])}
+          tabs=tabs.filter(k=>!["meas","chk","work"].includes(k)&&/^s_/.test(k));
+          let ws=W.reduce((x,y)=>x+y[0],0),sc=W.reduce((x,y)=>x+y[0]*y[1],0);
+          tabs.forEach(k=>{const fn=XSECT[k];if(typeof fn!=="function")return;const dv=document.createElement("div");try{dv.innerHTML=fn()}catch(_){return}const [it,f]=count(dv);if(!it)return;ws+=20;sc+=20*f/it});
+          if(ws){sum+=sc/ws*100;n++}return}
+        let ts=0,tn=0;
+        tabs.forEach(k=>{const fn=(typeof XSECT!=="undefined"&&XSECT[k])||(typeof SECTIONS!=="undefined"&&SECTIONS[k]);if(typeof fn!=="function")return;let h="";try{h=fn()}catch(_){return}
+          const dv=document.createElement("div");dv.innerHTML=h;const [it,f]=count(dv);if(!it)return;ts+=f/it;tn++});
+        if(tn){sum+=ts/tn*100;n++}}catch(err){console.log("fill",err)}})}
+    finally{state.rep=keep.rep;state.cur=keep.cur;state.di=keep.di;state.tab=keep.tab;try{useType(keep.T,keep.D)}catch(_){CUR_TYPE=keep.T}}
+    return n?Math.round(sum/n):null}
+  fillOf=fillNew;window.zsFillOf=fillNew;
+  /* reports saved before this fix keep their old number on the server — the staff panel recounts them */
+  const KC="ups.fill2";let C=null,busy=false,later=new Set();
+  const cache=()=>{if(!C){try{C=JSON.parse(localStorage.getItem(KC)||"{}")||{}}catch(_){C={}}}return C};
+  const saveC=()=>{try{const k=Object.keys(C);if(k.length>4000)k.slice(0,k.length-4000).forEach(x=>delete C[x]);localStorage.setItem(KC,JSON.stringify(C))}catch(_){}};
+  const stamp=s=>String(s.updatedAt||s.updated||s.ts||s.date||"");
+  window.zsFillFix=function(list){const c=cache();let ch=false;
+    list.forEach(s=>{if(!s||!s.id)return;const k=stamp(s),e=c[s.id];if(e&&e.u===k){s.fill=e.f;return}
+      const full=state.reports&&state.reports[s.id];
+      if(full&&!full.sample&&Array.isArray(realOf(full).devices)&&realOf(full).devices.length){try{const f=fillNew(full);if(f!=null){c[s.id]={u:k,f};s.fill=f;ch=true}}catch(_){}}
+      else later.add(s)});
+    if(ch)saveC();if(later.size&&!busy)fetchLater();return list};
+  async function fetchLater(){busy=true;let n=0;const c=cache();
+    try{for(const s of [...later]){later.delete(s);if(typeof getFull!=="function")break;try{const r=await getFull(s.id);if(r){const f=fillNew(typeof normalize==="function"&&typeof clone==="function"?normalize(clone(r)):r);if(f!=null){c[s.id]={u:stamp(s),f};n++}}}catch(_){}if(n&&n%10===0)saveC()}}
+    finally{busy=false;if(n){saveC();try{if(state.view==="staff"&&typeof renderStaff==="function")renderStaff()}catch(_){}}}}
 })();</script>
 
 </body>
