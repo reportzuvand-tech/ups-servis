@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="az">
 <head>
-<script>/*ZSUPD-BOOT*/window.ZS_BUILD=2026121601;window.ZS_APP="ups";(function(){
+<script>/*ZSUPD-BOOT*/window.ZS_BUILD=2026122101;window.ZS_APP="ups";(function(){
 /* installed app (phone APK / Windows): if a newer version was downloaded with "Yenilə", run that one instead of the built-in file */
 var K="zsupd."+ZS_APP;try{var L=location;if(!(L.protocol==="file:"||window.Capacitor||(L.hostname==="localhost"&&!L.port)))return;
 if(/[?&]zsorig=1/.test(L.search)||sessionStorage.getItem(K+".off"))return;var v=+localStorage.getItem(K+".v")||0;
@@ -6791,6 +6791,53 @@ body.zsLayOn.lay-top #main>.actions>.btn:not(#bNew),body.zsLayOn.lay-side #main>
   async function fetchLater(){busy=true;let n=0;const c=cache();
     try{for(const s of [...later]){later.delete(s);if(typeof getFull!=="function")break;try{const r=await getFull(s.id);if(r){const f=fillNew(typeof normalize==="function"&&typeof clone==="function"?normalize(clone(r)):r);if(f!=null){c[s.id]={u:stamp(s),f};n++}}}catch(_){}if(n&&n%10===0)saveC()}}
     finally{busy=false;if(n){saveC();try{if(state.view==="staff"&&typeof renderStaff==="function")renderStaff()}catch(_){}}}}
+})();</script>
+
+<script>/* ZUVAND — HAZIR İMZA: servis mühəndisinin imza yerində bir düymə — Ayarlarda saxlanmış imza, ad, vəzifə və şirkət hesabata yazılır.
+   Rəhbər istənilən işçinin saxlanmış imzası ilə imzalaya bilər (işçi imzalamağı unudubsa) */
+(function(){
+  const e=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
+  const boss=()=>{try{return !!(state.me&&(state.me.boss||state.me.role==="admin"))}catch(_){return false}};
+  const nk2=s=>String(s||"").trim().toLocaleLowerCase("az").replace(/\s+/g," ");
+  let cache=null,cacheAt=0;
+  async function workersSigs(){if(cache&&Date.now()-cacheAt<120000)return cache;
+    let L=[];try{const r=await api("sigs_get");L=(r&&r.sigs)||[]}catch(err){}
+    const me=state.me||{};if(me.sig&&me.name&&!L.some(x=>nk2(x.name)===nk2(me.name)))L.unshift({name:me.name,sig:me.sig,engPos:me.engPos||"",engCo:me.engCo||""});
+    cache=L.filter(x=>x&&x.sig&&x.name);cacheAt=Date.now();return cache}
+  function apply(p){const r=realOf(state.rep);if(!r)return;
+    r.sig=r.sig||{};r.sig.eng={img:p.sig,name:p.name,pos:p.engPos||"",at:new Date().toISOString(),ready:1,by:(state.me&&state.me.name)||""};
+    if(r.sigDel)delete r.sigDel.eng;
+    r.svc.eng=p.name;if(p.engPos)r.svc.engPos=p.engPos;if(p.engCo)r.svc.engCo=p.engCo;
+    try{markDirty()}catch(_){}const y=window.scrollY;renderEditor();window.scrollTo(0,y);
+    toast("İmza əlavə olundu: "+p.name+(p.engPos?" · "+p.engPos:""))}
+  async function ready(){const r=realOf(state.rep);if(!r)return;
+    if(typeof lockedRep==="function"&&lockedRep(state.rep)){toast("Bu hesabat təsdiqlənib — imzanı yalnız rəhbər əlavə edə bilər");return}
+    const me=state.me||{};
+    if(!boss()){if(!me.sig){toast("Ayarlarda “Mənim daimi imzam” bölməsində imzanızı bir dəfə çəkin — sonra bu düymə onu hesabata yazacaq",7000);return}
+      apply({name:me.name,sig:me.sig,engPos:me.engPos,engCo:me.engCo});return}
+    /* the manager: whose signature? the report's engineer is offered first */
+    const ov=document.createElement("div");ov.className="rsOv";ov.innerHTML=`<div class="rsBox" role="dialog" aria-label="Hazır imza"><div class="rsHd"><b>✍ Hazır imza — kimin adına?</b><button class="btn sm ghost" data-x aria-label="Bağla">✕</button></div><div class="rsBd"><p class="note">Yüklənir…</p></div></div>`;
+    document.body.appendChild(ov);ov.addEventListener("click",ev=>{if(ev.target===ov||ev.target.closest("[data-x]"))ov.remove()});
+    const L=await workersSigs(),eng=nk2(r.svc.eng);L.sort((a,b)=>(nk2(b.name)===eng)-(nk2(a.name)===eng)||a.name.localeCompare(b.name,"az"));
+    const bd=ov.querySelector(".rsBd");
+    bd.innerHTML=L.length?`<p class="note" style="margin:0 0 8px">Ayarlarda imzasını saxlamış işçilər. Seçdiyiniz işçinin imzası, adı, vəzifəsi və şirkəti hesabatın “Servis mühəndisi” yerinə yazılır.</p>`+L.map((x,i)=>`<button type="button" class="rsW${nk2(x.name)===eng?" on":""}" data-i="${i}"><img src="${x.sig}" alt=""><span><b>${e(x.name)}</b>${nk2(x.name)===eng?' <i class="chip ok">hesabatın mühəndisi</i>':""}<br><span class="note">${e([x.engPos,x.engCo].filter(Boolean).join(" · ")||"vəzifə yazılmayıb")}</span></span></button>`).join("")
+      :`<p>Heç bir işçinin saxlanmış imzası tapılmadı. İşçi öz telefonunda Ayarlar → “Mənim daimi imzam” bölməsində imzasını bir dəfə çəkməlidir.</p>`;
+    bd.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{ov.remove();apply(L[+b.dataset.i])})}
+  /* the button under the engineer's signature place */
+  function deco(){try{if(state.view!=="edit"||state.tab!=="rep")return;const m=document.getElementById("main");if(!m)return;
+      const b=m.querySelector('[data-sign="eng"]');if(!b)return;const slot=b.closest(".sigslot");if(!slot||slot.querySelector(".rsBtn"))return;
+      if(typeof lockedRep==="function"&&lockedRep(state.rep))return;
+      const x=document.createElement("button");x.type="button";x.className="btn sm rsBtn";x.style.marginTop="6px";x.textContent=boss()?"✍ Hazır imza (işçinin adına)":"✍ Hazır imza";
+      x.title="Ayarlarda saxlanmış imza, ad və vəzifə hesabata yazılır";x.onclick=ready;
+      const acts=b.closest(".actions");if(acts)acts.appendChild(x);else b.after(x)}catch(err){console.log("readysig",err)}}
+  const base=renderEditor;renderEditor=function(){const o=base.apply(this,arguments);try{deco()}catch(_){}return o};
+  const st=document.createElement("style");st.textContent=`.rsOv{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:10px}
+.rsBox{background:var(--card,#fff);color:inherit;border-radius:12px;width:min(520px,100%);max-height:90vh;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.rsHd{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line,#ddd)}.rsHd b{flex:1}.rsBd{overflow:auto;padding:10px 14px}
+.rsW{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:1px solid var(--line,#ddd);border-radius:10px;background:var(--surface,#fff);color:inherit;font:inherit;padding:8px 10px;margin:0 0 8px;cursor:pointer}
+.rsW.on{border:2px solid var(--accent)}.rsW img{height:48px;width:120px;object-fit:contain;background:#fff;border:1px solid var(--line,#ddd);border-radius:6px;flex:none}.rsW i.chip{font-style:normal}`;
+  document.head.appendChild(st);
+  window.ZSRSIG={ready,apply};
 })();</script>
 
 </body>
