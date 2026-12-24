@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="az">
 <head>
-<script>/*ZSUPD-BOOT*/window.ZS_BUILD=2026122101;window.ZS_APP="ups";(function(){
+<script>/*ZSUPD-BOOT*/window.ZS_BUILD=2026122501;window.ZS_APP="ups";(function(){
 /* installed app (phone APK / Windows): if a newer version was downloaded with "Yenilə", run that one instead of the built-in file */
 var K="zsupd."+ZS_APP;try{var L=location;if(!(L.protocol==="file:"||window.Capacitor||(L.hostname==="localhost"&&!L.port)))return;
 if(/[?&]zsorig=1/.test(L.search)||sessionStorage.getItem(K+".off"))return;var v=+localStorage.getItem(K+".v")||0;
@@ -2211,18 +2211,26 @@ function upcomingAll(){const sk=s=>String(s||"").trim().toLowerCase(),ck=it=>nk(
   info.forEach(x=>{const newerNoSn=lastNoSn[x.c]&&lastNoSn[x.c]!==x&&lastNoSn[x.c].d>x.d;let keep;
     if(x.K.length)keep=x.K.some(k=>lastSn[k]===x)&&!newerNoSn;else keep=lastNoSn[x.c]===x&&!info.some(y=>y!==x&&y.K.length&&y.c===x.c&&y.d>x.d);
     if(keep)latest[x.it.id]=x.it});
+  /* planlı servis edilib, amma əvvəlki hesabatdakı bir-iki cihaz (məs. panel) yeni hesabata düşməyib: növbəti servis vaxtına yaxın (14 gün əvvəldən) və ya ondan sonra
+     həmin cihazların ən azı yarısını əhatə edən yeni planlı servis hesabatı varsa, köhnə xəbərdarlıq bağlanır; yoxdursa, xəbərdarlıqda yalnız servis olunmamış cihazlar qalır */
+  const isPl=it=>{const t=String(it.type||"");if(/^\s*(diaqnostika|diagnosti|диагност)/i.test(t))return false;try{return SVC_PROF({svc:{type:t}})==="prof"}catch(e){return true}};
+  info.forEach(x=>{const it=latest[x.it.id];if(!it||!x.K.length)return;const pl=info.filter(y=>y!==x&&y.d>x.d&&isPl(y.it)),left=x.K.filter(k=>!pl.some(y=>y.K.includes(k)));if(left.length===x.K.length)return;
+    const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(it.next||"");let done=false;
+    if(m){const f=new Date(+m[1],+m[2]-1,+m[3]-14),from=f.getFullYear()+"-"+String(f.getMonth()+1).padStart(2,"0")+"-"+String(f.getDate()).padStart(2,"0");
+      const cov=new Set();pl.forEach(y=>{if(y.d<from)return;y.K.forEach(k=>{if(x.K.includes(k))cov.add(k)})});done=cov.size*2>=x.K.length}
+    if(done)delete latest[x.it.id];else if(left.length)latest[x.it.id]={...it,left,ofn:x.K.length}});
   const now=new Date(),t0=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
   return Object.values(latest).map(it=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(it.next||"");if(!m)return null;
     const due=new Date(+m[1],+m[2]-1,+m[3]).getTime(),days=Math.round((due-t0)/864e5);
     return {...it,days,at:due-REMIND_DAYS*864e5+9*3600e3}}).filter(Boolean).filter(x=>!stopOf(x)).sort((a,b)=>a.days-b.days)}
 function upcomingBanner(){const u=upcomingAll().filter(x=>x.days<=REMIND_DAYS&&x.days>=-30),nst=Object.keys(stopMap()).length,sl=false&&nst?`<p class="note" style="margin:6px 0 0"><button class="btn sm" data-stlist="1">Dayandırılmış servislər: ${nst}</button></p>`:"";if(!u.length)return sl?`<div class="card">${sl}</div>`:"";
   const when=d=>d<0?`<b style="color:var(--bad)">${-d} gün gecikir</b>`:d===0?"<b>bu gün</b>":d===1?"<b>sabah</b>":`<b>${d} gün sonra</b>`;
-  return `<details class="card remind" role="status"${localStorage.getItem("ups.pbOpen")!=="0"?" open":""} ontoggle="try{localStorage.setItem('ups.pbOpen',this.open?'1':'0')}catch(e){}"><summary style="cursor:pointer"><h3 style="display:inline">Planlı servis yaxınlaşır: ${u.length}</h3></summary><div style="margin-top:8px">${u.map(x=>`<button class="rrow" data-upc="${esc(x.id)}"><span>${esc(x.client||"Adsız müştəri")}${x.obj?` · <span class="note">${esc(x.obj)}</span>`:""}<br><span class="note">${esc([x.brand,x.model].filter(Boolean).join(" "))}${x.sn?" · S/N "+esc(x.sn):""}</span></span><span style="text-align:right">${esc(fmtDate(x.next))}<br>${when(x.days)}</span></button>`).join("")}${sl}</div></details>`}
-let remindSig="";
+  return `<details class="card remind" role="status"${localStorage.getItem("ups.pbOpen")!=="0"?" open":""} ontoggle="try{localStorage.setItem('ups.pbOpen',this.open?'1':'0')}catch(e){}"><summary style="cursor:pointer"><h3 style="display:inline">Planlı servis yaxınlaşır: ${u.length}</h3></summary><div style="margin-top:8px">${u.map(x=>`<button class="rrow" data-upc="${esc(x.id)}"><span>${esc(x.client||"Adsız müştəri")}${x.obj?` · <span class="note">${esc(x.obj)}</span>`:""}<br><span class="note">${esc([x.brand,x.model].filter(Boolean).join(" "))}${x.left?`<br>Servis olunmayıb: ${x.left.length} / ${x.ofn} cihaz · S/N ${esc(x.left.slice(0,4).join(", ").toUpperCase())}${x.left.length>4?" …":""}`:x.sn?" · S/N "+esc(x.sn):""}</span></span><span style="text-align:right">${esc(fmtDate(x.next))}<br>${when(x.days)}</span></button>`).join("")}${sl}</div></details>`}
+let remindSig=null;
 async function scheduleReminders(){if(!IS_APP)return;
   try{const LN=(Capacitor.Plugins&&Capacitor.Plugins.LocalNotifications)||Capacitor.registerPlugin("LocalNotifications");
     const list=upcomingAll().filter(u=>u.at>Date.now()).slice(0,60);
-    const sig=list.map(u=>u.id+u.next).join(",");if(sig===remindSig||sig===LS.get("ups.remindSig"))return;
+    const sig=list.map(u=>u.id+u.next).join(",");if(sig===remindSig||sig===(LS.get("ups.remindSig")||""))return;
     let perm=await LN.checkPermissions();if(perm.display!=="granted"){perm=await LN.requestPermissions();if(perm.display!=="granted")return}
     const pend=await LN.getPending();const old=(pend.notifications||[]).filter(n=>n.id>=1000&&n.id<2000);if(old.length)await LN.cancel({notifications:old.map(n=>({id:n.id}))});
     if(list.length)await LN.schedule({notifications:list.map((u,i)=>({id:1000+i,title:"Planlı servis 2 gün sonradır",
