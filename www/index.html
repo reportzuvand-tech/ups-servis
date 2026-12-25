@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="az">
 <head>
-<script>/*ZSUPD-BOOT*/window.ZS_BUILD=2026122501;window.ZS_APP="ups";(function(){
+<script>/*ZSUPD-BOOT*/window.ZS_BUILD=2026122502;window.ZS_APP="ups";(function(){
 /* installed app (phone APK / Windows): if a newer version was downloaded with "Yenilə", run that one instead of the built-in file */
 var K="zsupd."+ZS_APP;try{var L=location;if(!(L.protocol==="file:"||window.Capacitor||(L.hostname==="localhost"&&!L.port)))return;
 if(/[?&]zsorig=1/.test(L.search)||sessionStorage.getItem(K+".off"))return;var v=+localStorage.getItem(K+".v")||0;
@@ -1010,7 +1010,7 @@ window.ZSBT=(function(){const C={},AGE=5*60e3;
   const avg=L=>L.length?L.reduce((a,b)=>a+b,0)/L.length:null;
   /* təsdiqlənməmiş hesabatların akkumulyator məlumatı dinamikaya düşmür (təsdiq tələbi APPR_SINCE-dən sonrakı və göndərilmiş hesabatlara aiddir) */
   const apprOk=x=>{try{x=realOf(x);if(!x)return false;if(x.appr&&x.appr.at)return true;if(x.sub&&x.sub.at)return false;return String(x.svc&&x.svc.date||"").slice(0,10)<APPR_SINCE}catch(e){return true}};
-  const apprPt=p=>{try{const L=state.reports&&state.reports[p.id];if(L)return apprOk(L);const s=state.remote&&state.remote[p.id];if(s)return !!s.appr||(!s.sub&&String(s.date||p.d||"").slice(0,10)<APPR_SINCE);return true}catch(e){return true}};
+  const apprPt=p=>{try{if((state.hid||[]).includes(p.id))return false;const L=state.reports&&state.reports[p.id];if(L)return apprOk(L);const s=state.remote&&state.remote[p.id];if(s)return !!s.appr||(!s.sub&&String(s.date||p.d||"").slice(0,10)<APPR_SINCE);return true}catch(e){return true}};
   /* exact point from a report on this device (same calculation as the report itself) */
   function pointOf(r,i){const keep=CUR_TYPE,keepD=CUR_DEV;try{const d=r.devices[i];useType(d.type,d);const V=devProxy(r,i),a=analyze(V),ts=a.blocks.map(b=>b.t).filter(x=>x!==null);
       return {id:r.id,d:String(r.svc&&r.svc.date||"").slice(0,10),no:r.svc&&r.svc.repno||"",n:a.tested.length,ar:avg(a.rv),mr:a.rv.length?Math.max(...a.rv):null,av:avg(a.vv),mv:a.vv.length?Math.min(...a.vv):null,at:avg(ts),w:a.att.length,x:a.rep.length}}
@@ -1570,7 +1570,11 @@ function svPerms(){if(state.me.role==="admin"||!hasServer())return SVP.map(x=>x[
   if(typeof CFG!=="undefined"&&CFG.hub){const P=state.me.perms||["servis"],o=[];if(P.includes("servis"))o.push("rep");if(P.includes("tesdiq"))o.push("appr");P.forEach(m=>{if(/^sv_/.test(m))o.push(m.slice(3))});if(!P.some(m=>/^sv_/.test(m))&&o.includes("rep"))o.push("plan","parts");return o}
   return Array.isArray(state.me.sv)?state.me.sv:["rep","plan","parts"]}
 const svCan=k=>svPerms().includes(k);
-const lockedRep=r=>!!r&&!realOf(r).sample&&((!!apprOf(r)&&state.me.role!=="admin")||foreignRep(r)||!svCan("rep"));
+/* ---- "Ayrıca saxla": only the manager (rəhbər); the server keeps such a report apart from everything, this app shows it only in its own section, when that is switched on in Ayarlar on this device ---- */
+const sepBoss=()=>!!(state.me&&state.me.boss&&state.me.sepOk)&&hasServer();
+const sepOn=()=>sepBoss()&&LS.get("ups.sepOn")===true;
+const sepResv=()=>Array.isArray(state.resv)?state.resv:(state.resv=LS.get("ups.resv")||[]);
+const lockedRep=r=>!!r&&!realOf(r).sample&&(!!realOf(r).sepv||(!!apprOf(r)&&state.me.role!=="admin")||foreignRep(r)||!svCan("rep"));
 /* a copy that belongs to me: new id and number, my name, no signatures / approval */
 function forkReport(src,keepDate){const r=normalize(clone(realOf(src)));r.id=newId();r.createdAt=Date.now();r.updatedAt=Date.now();r.creator=state.me.name;r.by=state.me.name;
   r.svc.eng=state.me.name;if(state.me.engCo)r.svc.engCo=state.me.engCo;if(state.me.engPos)r.svc.engPos=state.me.engPos;r.svc.repno="";r.svc.repnoAuto=true;if(!keepDate)r.svc.date=todayISO();
@@ -1934,7 +1938,14 @@ const savePending=()=>LS.set("ups.pending",[...state.pending]);
 const hasServer=()=>IS_GAS||!!(state.me.url&&state.me.key);
 
 const API_TIMEOUT={loc_day:45000,loc_last:20000,loc_push:30000,deleted_list:45000,history:40000,rev_get:30000,ping:12000,list:20000,tasks:15000,get:20000,parts:20000,ratings:15000,save:45000,photo:60000,pdf:90000};
+/* parts that belong to the customer: on the server they are kept without a name and code (Satış və Anbar takes only named parts → nothing leaves the warehouse and nothing is sold); on the device they look as typed */
+const ownPack=r=>{const c=clone(realOf(r));(c.devices||[]).forEach(d=>(d&&d.parts||[]).forEach(p=>{if(p&&p.own&&!p.ownp){p.ownp=1;p.ownn=p.name||"";p.ownc=p.code||"";p.name="";p.code=""}}));return c};
+const ownOpen=r=>{(r&&r.devices||[]).forEach(d=>(d&&d.parts||[]).forEach(p=>{if(p&&p.ownp){p.name=p.ownn||"";p.code=p.ownc||"";delete p.ownp;delete p.ownn;delete p.ownc}}));return r};
 async function api(action,payload={}){
+  if(payload&&payload.report&&typeof payload.report==="object")payload={...payload,report:ownPack(payload.report)};
+  try{const j=await api0(action,payload);if(j&&j.report&&typeof j.report==="object")ownOpen(j.report);return j}
+  catch(e){if(e&&e.data&&e.data.report&&typeof e.data.report==="object")ownOpen(e.data.report);throw e}}
+async function api0(action,payload={}){
   const body={key:state.me.key,action,worker:state.me.name,...payload};
   if(IS_GAS)return new Promise((res,rej)=>google.script.run
     .withSuccessHandler(r=>{if(r&&r.ok)res(r);else{const e=new Error(r&&r.error||"server");e.server=true;e.data=r||{};rej(e)}})
@@ -2024,6 +2035,8 @@ function syncErrText(e){if(!e)return "Naməlum xəta";const m=e.data&&e.data.err
 function syncLog(what,err){const L=LS.get("ups.synclog")||[];if(L[0]&&L[0].what===what&&L[0].err===err){L[0].at=Date.now()}else L.unshift({at:Date.now(),what,err});LS.set("ups.synclog",L.slice(0,30))}
 const repLabel=r=>{r=realOf(r)||{};return (r.svc&&r.svc.repno||"№ yoxdur")+" · "+(r.cl&&r.cl.name||"Adsız müştəri")}
 function nextSyncDelay(){return Math.min(300000,15000*Math.pow(2,Math.max(0,syncFail-1)))}
+/* a report taken out of the list is closed here too */
+function sepGone(id){if(!state.cur||realOf(state.cur).id!==id)return;clearTimeout(saveTimer);state.dirty=false;state.cur=null;state.rep=null;if(state.view==="edit")renderHome()}
 async function sync(opt={}){
   clearTimeout(syncTimer);
   if(state.syncing){scheduleSync(4000);return}
@@ -2053,7 +2066,7 @@ async function sync(opt={}){
             state.reports[id]=SV;saveLocalReports([SV]);applyRemoteToOpen(id);toast("Hesabat başqa cihazda yenilənib — imza yeni versiyaya əlavə olundu");changed=true;continue}
           state.reports[id]=e.data.report;state.pending.delete(id);saveLocalReports([e.data.report]);applyRemoteToOpen(id);
           toast("Bu hesabat başqa cihazda daha yeni dəyişdirilib — yeni versiya yükləndi")}
-        else if(e.server&&e.data&&e.data.error==="deleted"){delete state.reports[id];state.pending.delete(id);RDB.del([id]).catch(()=>{});toast("Bir hesabat rəhbər tərəfindən silinib — bu cihazdan da çıxarıldı")}
+        else if(e.server&&e.data&&e.data.error==="deleted"){delete state.reports[id];state.pending.delete(id);RDB.del([id]).catch(()=>{});sepGone(id);toast("Bir hesabat rəhbər tərəfindən siyahıdan çıxarılıb — bu cihazdan da çıxarıldı")}
         else if(e.server&&e.data&&e.data.error==="auth"){SYNC_WHY[id]=syncErrText(e);throw e}
         else if(e.server){const w=syncErrText(e);SYNC_WHY[id]="Server qəbul etmədi: "+w;state.syncErr=repLabel(r)+": "+w;syncLog(repLabel(r),w)}
         else{SYNC_WHY[id]="Göndərilmədi: "+syncErrText(e);throw e}}}
@@ -2064,10 +2077,11 @@ async function sync(opt={}){
     if(Object.values(state.remote).map(x=>x.id+":"+x.updatedAt).sort().join(",")!==sigBefore)changed=true;
     LS.set("ups.remote",Object.values(state.remote));
     /* reports deleted on the server (by the manager, from any device) disappear from this device too */
-    const drop=[];for(const id of Object.keys(state.reports)){if(state.pending.has(id)||state.remote[id])continue;if(state.cur&&state.cur.id===id)continue;
+    const drop=[];for(const id of Object.keys(state.reports)){if(state.pending.has(id)||state.remote[id])continue;if(state.cur&&state.cur.id===id){if(!(L.hid||[]).includes(id)||(state.view==="edit"&&(state.dirty||state.saving)))continue;sepGone(id)}
       if(gone.has(id)||prevRemote.has(id)){delete state.reports[id];drop.push(id)}}
     if(drop.length){RDB.del(drop).catch(()=>{});changed=true}
     if(L.role)applyWho(L);
+    if(Array.isArray(L.resv)){state.resv=L.resv;LS.set("ups.resv",L.resv)}if(Array.isArray(L.hid))state.hid=L.hid;
     if(L.settings){state.settings={...DEFAULT_SETTINGS,...L.settings};LS.set("ups.settings",state.settings);try{ZSRH.apply()}catch(e){}}
     try{const TK=await api("tasks");const sig=JSON.stringify(state.tasks);state.tasks=TK.tasks||[];state.taskMe=TK.me||"";if(JSON.stringify(state.tasks)!==sig)changed=true;LS.set("ups.tasks",state.tasks);LS.set("ups.taskMe",state.taskMe);notifyTasks()}catch(e){}
     /* keep a full copy of every report on the device, so that opening, lists and PDFs never need the internet */
@@ -2275,7 +2289,7 @@ function renderHome(){
   updateSyncBadge();
   const q=(state.q||"").toLowerCase(),all=listItems();
   /* folders: in work / approved; copies of the same job (same client, date and device) are folded under one card */
-  const HF=svCan("view")?(state.hf||"work"):"work",inF=s=>HF==="all"||(HF==="done"?!!s.appr:!s.appr);
+  if(state.hf==="sep"&&!sepOn())state.hf="work";const HF=svCan("view")?(state.hf||"work"):"work",sepF=HF==="sep"&&sepOn(),inF=s=>!sepF&&(HF==="all"||(HF==="done"?!!s.appr:!s.appr));
   const cnt={work:all.filter(s=>!s.appr).length,done:all.filter(s=>s.appr).length,all:all.length};
   const qn=snNorm(q),snRes=snSearch(q,svCan("view")?all:all.filter(x=>!x.appr)),snIds=new Set(snRes.flatMap(x=>x.hits.map(h=>h.id)));
   const base=all.filter(s=>(!q||nkHas([s.repno,s.client,s.payer,s.obj,s.model,s.sn,s.sns,s.eng,s.type].join(" "),q)||snIds.has(s.id))&&(!(state.af&&state.me.role==="admin")||needsAppr(s))&&inF(s)&&(!state.mf||String(s.date||"").startsWith(state.mf)))
@@ -2287,7 +2301,7 @@ function renderHome(){
     if(best===s){items.push(s);dupOf[s.id]=g.filter(x=>x!==s)}else if(state.showDup)items.push(Object.assign({},s,{isDup:1}))});
   const nDup=base.length-Object.keys(groups).length;
   let h=`<h2 class="sec">Servis hesabatları</h2><p class="hint">Bütün işçilərin hesabatları mərkəzi serverdə toplanır. İnternet olmayanda hesabat telefonda saxlanılır və bağlantı bərpa olunanda göndərilir.</p>
-  <div class="actions" style="margin-bottom:14px"><button class="btn pri" id="bNew">+ Yeni servis</button><button class="btn" id="bTasks">Tapşırıqlar${myOpenTasks().length?` <span class="chip warn">${myOpenTasks().length}</span>`:""}</button><button class="btn" id="bPlan">Servis cədvəli</button><button class="btn" id="bLists">Detal siyahıları</button>${payOn()?'<button class="btn" id="bDebts">Borclar</button>':""}${state.me.role==="admin"?'<button class="btn" id="bStats">Statistika</button>':""}${state.me.role==="admin"?'<button class="btn" id="bStaff">İşçi paneli</button><button class="btn" id="bCust">Müştərilər və cihazlar</button>':""}${hasServer()?'<button class="btn" id="bSync">Yenilə</button>':""}${all.length?'<input id="q" type="search" placeholder="Axtar: seriya №, müştəri, model, işçi" style="flex:1;min-width:180px" value="'+esc(state.q||"")+'">':""}</div>`;
+  <div class="actions" style="margin-bottom:14px"><button class="btn pri" id="bNew">+ Yeni servis</button><button class="btn" id="bTasks">Tapşırıqlar${myOpenTasks().length?` <span class="chip warn">${myOpenTasks().length}</span>`:""}</button><button class="btn" id="bPlan">Servis cədvəli</button><button class="btn" id="bLists">Detal siyahıları</button>${payOn()?'<button class="btn" id="bDebts">Borclar</button>':""}${state.me.role==="admin"?'<button class="btn" id="bStats">Statistika</button>':""}${state.me.role==="admin"?'<button class="btn" id="bStaff">İşçi paneli</button><button class="btn" id="bCust">Müştərilər və cihazlar</button>':""}${hasServer()?'<button class="btn" id="bSync">Yenilə</button>':""}${all.length||sepF?'<input id="q" type="search" placeholder="Axtar: seriya №, müştəri, model, işçi" style="flex:1;min-width:180px" value="'+esc(state.q||"")+'">':""}</div>`;
   if(state.syncErr)h+=`<div class="banner" style="margin:0 0 12px">${esc(state.syncErr)}</div>`;
   else if(state.online===false&&hasServer())h+=`<p class="note" style="margin:0 0 10px">Server əlçatan deyil — işləməyə davam edin: hər şey cihazda saxlanılır və bağlantı bərpa olunanda avtomatik göndərilir${state.pending.size?" ("+state.pending.size+" hesabat gözləyir)":""}.</p>`;
   if(!hasServer())h+=`<div class="banner" style="margin:0 0 12px">Server qoşulmayıb: hesabatlar yalnız bu cihazda qalır. Ayarlarda server ünvanını və API açarını yazın.</div>`;
@@ -2296,11 +2310,12 @@ function renderHome(){
   h+=upcomingBanner();
 
   h+=snCard(snRes,q);
-  if(q&&qn.length>=3&&!snRes.length&&!base.length)h+=`<p class="note" style="margin:0 0 10px">“${esc(state.q)}” üzrə heç nə tapılmadı${hasServer()&&state.online===false?" (server əlçatan deyil — yalnız bu cihazdakı hesabatlarda axtarıldı)":""}.</p>`;
+  if(q&&!sepF&&qn.length>=3&&!snRes.length&&!base.length)h+=`<p class="note" style="margin:0 0 10px">“${esc(state.q)}” üzrə heç nə tapılmadı${hasServer()&&state.online===false?" (server əlçatan deyil — yalnız bu cihazdakı hesabatlarda axtarıldı)":""}.</p>`;
   if(hasServer()&&state.me.role&&state.me.role!=="admin"&&all.some(x=>x.remote))h+=`<p class="note" style="margin:0 0 10px">Serverdəki hesabatları yalnız rəhbər silə bilər (🗑 düyməsi rəhbər açarı ilə görünür: Ayarlar → Açar).</p>`;
-  if(all.length)h+=`<div class="seg filters" style="margin-bottom:10px${svCan("view")?"":";display:none"}">${[["work","İşdə"],["done","Təsdiqlənmiş"],["all","Hamısı"]].map(([k,l])=>`<button data-hf="${k}" aria-pressed="${HF===k}">${l} <span class="note">${cnt[k]}</span></button>`).join("")}</div>
+  if(all.length||sepOn())h+=`<div class="seg filters" style="margin-bottom:10px${svCan("view")?"":";display:none"}">${[["work","İşdə"],["done","Təsdiqlənmiş"],["all","Hamısı"]].concat(sepOn()?[["sep","📁 Ayrı saxlanılmışlar"]]:[]).map(([k,l])=>`<button data-hf="${k}" aria-pressed="${HF===k}">${l} <span class="note">${k==="sep"?(state.sepL?state.sepL.length:""):cnt[k]}</span></button>`).join("")}</div>
     ${nDup?`<p class="note" style="margin:0 0 10px">${nDup} təkrar (eyni müştəri, tarix və cihaz üzrə kopya) ${state.showDup?"göstərilir":"gizlədilib — hər işin ən tam variantı görünür"}. <button class="btn sm" id="bDup">${state.showDup?"Təkrarları gizlət":"Təkrarları göstər"}</button></p>`:""}`;
-  if(!all.length)h+=`<div class="empty"><h3>Hələ hesabat yoxdur</h3><p class="note" style="margin:0">“Yeni servis” ilə ilk hesabatı başladın. Tətbiqi tanımaq üçün doldurulmuş nümunə də aça bilərsiniz (bu nümunə serverə göndərilməz).</p><button class="btn" id="bSample">Nümunə hesabatı aç</button></div>`;
+  if(sepF)h+=`<div id="sepBox">${sepRows()}</div>`;
+  else if(!all.length)h+=`<div class="empty"><h3>Hələ hesabat yoxdur</h3><p class="note" style="margin:0">“Yeni servis” ilə ilk hesabatı başladın. Tətbiqi tanımaq üçün doldurulmuş nümunə də aça bilərsiniz (bu nümunə serverə göndərilməz).</p><button class="btn" id="bSample">Nümunə hesabatı aç</button></div>`;
   else h+=`<div class="rlist">`+items.map(s=>`<div class="rwrap${canDelItem(s)?" hasdel":""}"><button class="rcard" data-open="${esc(s.id)}" data-ap="${s.appr?1:0}" data-cls="${s.cls||""}"${(()=>{if(!payOn())return "";const r=PAY.reps[s.id];return r?` data-pay="${r.st==="paid"?"paid":"unpaid"}"`:""})()} data-st="${s.cls==="bad"?"bad":s.appr?"ok":(s.sub||(state.me.role==="admin"&&needsAppr(s)))?"wait":"none"}"><span class="t">${esc(s.client||"Adsız müştəri")}</span><span class="chip cc ${s.cls||""}">${s.cls==="ok"?"Qənaətbəxş":s.cls==="warn"?"Diqqət":s.cls==="bad"?"Təcili":""}</span>
     <span class="m"><span class="no">${esc(s.repno||"№ yoxdur")}</span><span class="dt">${esc(fmtDate(s.date))}</span><span class="dv">${esc([s.brand,s.model].filter(Boolean).join(" "))}${s.kva?" · "+esc(s.kva)+" kVA":""}</span>${s.eng?wChip(s.eng):""}
     ${dupOf[s.id]?`<span class="chip warn">+${dupOf[s.id].length} təkrar</span>`:""}${s.isDup?'<span class="chip bad">təkrar</span>':""}${s.appr?'<span class="chip ok ap">təsdiqlənib</span>':s.sub?'<span class="chip warn ap">təsdiq gözləyir</span>':state.me.role==="admin"&&needsAppr(s)?'<span class="chip ap">təsdiqlənməyib</span>':""}${s.pending?'<span class="chip warn">göndərilməyib</span>':""}${!s.local?'<span class="chip srv">serverdə</span>':""}<span class="pc">${payChip(s.id)}</span></span></button>${canDelItem(s)?`<button class="rdel" data-del="${esc(s.id)}" title="Hesabatı sil" aria-label="Hesabatı sil">🗑</button>`:""}</div>`).join("")+`</div>`;
@@ -2309,6 +2324,7 @@ function renderHome(){
   const bsy=$("#bSync");if(bsy)bsy.onclick=()=>{sync();payRefresh(true)};const bdb=$("#bDebts");if(bdb)bdb.onclick=renderDebts;const bsx=$("#bStats");if(bsx)bsx.onclick=()=>renderUpsStats();payRefresh();
   document.querySelectorAll("[data-af]").forEach(b=>b.onclick=()=>{state.af=b.dataset.af==="1";renderHome()});
   document.querySelectorAll("[data-hf]").forEach(b=>b.onclick=()=>{state.hf=b.dataset.hf;renderHome()});const bd=$("#bDup");if(bd)bd.onclick=()=>{state.showDup=!state.showDup;renderHome()};
+  if(sepF){sepBind();sepLoad()}else if(sepOn()&&!state.sepL)sepLoad();
   const bs=$("#bSample");if(bs)bs.onclick=()=>{const r=sampleReport(state.settings);r.sample=true;openReport(r)};
   const qi=$("#q");if(qi)qi.oninput=e=>{state.q=e.target.value;const p=e.target.selectionStart;renderHome();const n=$("#q");n.focus();n.setSelectionRange(p,p)};
   document.querySelectorAll("[data-del]").forEach(b=>b.onclick=async e=>{e.stopPropagation();
@@ -2322,6 +2338,7 @@ function renderHome(){
 /* next service from an earlier report: customer + every device (passport data, battery set-up, measurement limits) are copied;
    measurements, checklist, works, photos, parts and notes start empty */
 /* parallel operation (UPS, stabilizers, generators, rectifiers, compensators working together) */
+try{Object.assign(DICT.en,{"Müştəriyə aiddir":"Supplied by the customer"});Object.assign(DICT.ru,{"Müştəriyə aiddir":"Предоставлено заказчиком"})}catch(e){}
 Object.assign(DICT.en,{"Hadisə jurnalının təhlili":"Event log analysis","Mənbə fayl":"Source file","Hesabat dövrü":"Report period",});Object.assign(DICT.ru,{"Hadisə jurnalının təhlili":"Анализ журнала событий","Mənbə fayl":"Исходный файл","Hesabat dövrü":"Период отчёта"});
 Object.assign(DICT.en,{"Yerləşdiyi yer":"Location","Yoxlama tarixi":"Inspection date","Vəzifəsi:":"Position:"});Object.assign(DICT.ru,{"Yerləşdiyi yer":"Расположение","Yoxlama tarixi":"Дата проверки","Vəzifəsi:":"Должность:"});
 /* customer people who sign the report: the main one (cl.sign / cl.pos) and any added ones (cl.extra, signature key "cl_<id>") */
@@ -2775,7 +2792,7 @@ function applyRepNo(r,fresh){if(!r||!r.svc)return;const cur=String(r.svc.repno||
   const d=String(r.svc.date||todayISO()).replace(/-/g,"").slice(0,8),pre=repPrefix(r),re=/^[A-ZƏİÖÜÇŞĞ]{3}-(\d{8})-(\d{2,})$/,m0=cur.match(re);
   if(m0&&m0[1]===d&&!fresh){r.svc.repno=pre+"-"+d+"-"+m0[2];r.svc.repnoAuto=true;return}
   let mx=0;const seen=x=>{const m=String(x||"").match(re);if(m&&m[1]===d)mx=Math.max(mx,+m[2])};
-  Object.values(state.reports||{}).forEach(x=>{if(x&&x.id!==r.id&&x.svc)seen(x.svc.repno)});Object.values(state.remote||{}).forEach(x=>{if(x&&x.id!==r.id)seen(x.repno)});
+  Object.values(state.reports||{}).forEach(x=>{if(x&&x.id!==r.id&&x.svc)seen(x.svc.repno)});Object.values(state.remote||{}).forEach(x=>{if(x&&x.id!==r.id)seen(x.repno)});sepResv().forEach(seen);
   r.svc.repno=pre+"-"+d+"-"+String(mx+1).padStart(2,"0");r.svc.repnoAuto=true}
 function live(){if(!state.cur)return;const a=analyze(state.cur);
   document.querySelectorAll("[data-live]").forEach(el=>{const k=el.dataset.live;let v="",c="";
@@ -2794,7 +2811,7 @@ const XSECT={
   <div class="card"><h3>Səbəb</h3>${fld("x.upd.why","Dəyişdirmənin səbəbi",{sel:SVL("upd.why")})}${fld("x.upd.doc","Əsas sənəd (diaqnostika hesabatı, qüsur aktı, təklif / müqavilə №)",{ph:"məs. RSH-20261020-02 diaqnostika hesabatı"})}</div>
   <div class="card"><h3>Dəyişdirilənlər (${P.length})</h3>${P.map((p,i)=>`<div class="card" style="margin:0 0 10px;padding:10px;box-shadow:none"><div class="grid2">${fld(`parts.${i}.kind`,"Növ",{sel:SVL("upd.kinds")})}${fld(`parts.${i}.name`,"Ad / model")}</div>
     <div class="grid3">${fld(`parts.${i}.code`,"Kod / Part №")}${fld(`parts.${i}.qty`,"Say",{n:1})}${fld(`parts.${i}.warr`,"Zəmanət, ay",{n:1})}</div>
-    <div class="grid2">${fld(`parts.${i}.oldsn`,"Köhnə S/N")}${fld(`parts.${i}.newsn`,"Yeni S/N")}</div>${fld(`parts.${i}.note`,"Qeyd")}
+    <div class="grid2">${fld(`parts.${i}.oldsn`,"Köhnə S/N")}${fld(`parts.${i}.newsn`,"Yeni S/N")}</div>${fld(`parts.${i}.note`,"Qeyd")}${ownCk(i)}
     <div class="actions" style="margin:0"><button class="btn sm danger" data-delupd="${i}">Sil</button></div></div>`).join("")||'<p class="note" style="margin:0 0 8px">Hələ heç nə əlavə edilməyib.</p>'}
    <div class="actions"><button class="btn sm" id="addUpd">${B?"+ Hissə / akkumulyator":"+ Hissə"}</button>${B?'<button class="btn sm" id="addUpdBat">+ Akkumulyator dəstindən</button>':""}</div></div>
   ${B?`<div class="card"><h3>Akkumulyator dəsti</h3><label class="f" style="display:flex;gap:8px;align-items:center;grid-template-columns:none"><input type="checkbox" id="updNewBat" style="width:auto;min-height:0" ${U.newBat?"checked":""}><span>Akkumulyator dəsti tam dəyişdirilir — yeni dəstin quraşdırma tarixi servis tarixi olur</span></label>
@@ -2867,7 +2884,7 @@ const SECTIONS={
  work(){const r=state.cur,P=SVC_PROF(state.rep);return (P!=="prof"?`<h2 class="sec">${P==="call"?"Görülən işlər və hissələr":"Hissələr və detallar"}</h2><p class="hint">Dəyişdirilən hissələr, yararsız detallar və qeydlər.</p>`+(P==="call"?`<div class="card">${fld("wExtra","Görülən işlər (sərbəst mətn)",{area:1})}</div>`:""):(`<h2 class="sec">Görülən işlər</h2><p class="hint">Hər iş üçün Bəli / Xeyr seçin.</p><div class="card">`+
   WORKS.map((w,i)=>`<div class="citem"><b style="font-weight:600">${esc(w)}</b><div class="seg">${["Bəli","Xeyr","—"].map(o=>`<button type="button" class="${o==="Bəli"?"s-ok":"s-idle"}" data-work="${i}" data-v="${o}" aria-pressed="${r.works[i]===o}">${o}</button>`).join("")}</div></div>`).join("")+
   `${fld("wExtra","Əlavə iş (sərbəst mətn)",{area:1})}</div>`))+`
-  <div class="card"><h3>Dəyişdirilən / quraşdırılan hissələr</h3>${r.parts.map((p,i)=>`<div class="prow"><span class="wide">${fld(`parts.${i}.name`,"Hissə")}</span>${fld(`parts.${i}.code`,"Kod / Part №")}${fld(`parts.${i}.qty`,"Say",{n:1})}<button class="btn sm danger" data-delpart="${i}" aria-label="Sil">✕</button><span class="wide" style="grid-column:1/-1">${fld(`parts.${i}.note`,"Qeyd")}</span></div>`).join("")||'<p class="note" style="margin:0">Hissə əlavə edilməyib.</p>'}
+  <div class="card"><h3>Dəyişdirilən / quraşdırılan hissələr</h3>${r.parts.map((p,i)=>`<div class="prow"><span class="wide">${fld(`parts.${i}.name`,"Hissə")}</span>${fld(`parts.${i}.code`,"Kod / Part №")}${fld(`parts.${i}.qty`,"Say",{n:1})}<button class="btn sm danger" data-delpart="${i}" aria-label="Sil">✕</button><span class="wide" style="grid-column:1/-1">${fld(`parts.${i}.note`,"Qeyd")}${ownCk(i)}</span></div>`).join("")||'<p class="note" style="margin:0">Hissə əlavə edilməyib.</p>'}
   <button class="btn sm" id="addPart">+ Hissə əlavə et</button></div>
   <div class="card"><h3>Yararsız / dəyişdirilməli detallar</h3><p class="note" style="margin:0">Yoxlamada “Nasaz” seçilən bəndlər${updHasBat()?" və “Dəyişdirilməli” akkumulyator blokları":""} siyahıya avtomatik düşür. Burada əlavə yararsız detalları yazın (məs. lövhə, modul, kondensator).</p>
   ${(r.bad||[]).map((p,i)=>`<div class="prow"><span class="wide">${fld(`bad.${i}.name`,"Detal")}</span>${fld(`bad.${i}.code`,"Kod / Part №")}${fld(`bad.${i}.qty`,"Say",{n:1})}<button class="btn sm danger" data-delbad="${i}" aria-label="Sil">✕</button><span class="wide" style="grid-column:1/-1">${fld(`bad.${i}.note`,"Səbəb / qeyd")}</span></div>`).join("")}
@@ -2921,12 +2938,12 @@ const SECTIONS={
    <a class="btn" id="pdfLink" target="_blank" rel="noopener" href="${esc((state.remote[r.id]||{}).pdf||"")}" ${(state.remote[r.id]||{}).pdf?"":"hidden"} style="display:inline-flex;align-items:center;text-decoration:none">Drive-dakı PDF</a>
    ${canDelete(r)?`<button class="btn danger" id="bDel">${state.remote[r.id]?"Hesabatı sil (rəhbər)":"Qaralamanı sil"}</button>`:""}
    ${state.me.role==="admin"&&state.remote[r.id]?'<button class="btn" id="bHist">📜 Tarixçə və versiyalar</button>':""}
-   ${!canDelete(r)?`<p class="note" style="flex-basis:100%;margin:4px 0 0">Mərkəzi bazadakı hesabatı yalnız rəhbər silə bilər: Ayarlar → Açar bölməsinə rəhbər açarını (R… ilə başlayan) yazın.</p>`:""}
+   ${!canDelete(r)&&!realOf(r).sepv?`<p class="note" style="flex-basis:100%;margin:4px 0 0">Mərkəzi bazadakı hesabatı yalnız rəhbər silə bilər: Ayarlar → Açar bölməsinə rəhbər açarını (R… ilə başlayan) yazın.</p>`:""}
    <div class="seg langseg" role="group" aria-label="Hesabatın dili"><span class="note" style="align-self:center;margin-right:4px">Dil:</span>${LANGS.map(([k,l])=>`<button type="button" class="s-idle" data-lang="${k}" aria-pressed="${(state.plang||"az")===k}">${l}</button>`).join("")}</div></div>
   ${r.sample?'<div class="banner" style="margin:0 0 12px">Bu nümunədir: serverə göndərilmir.</div>':""}
   ${!canDelete(r)&&state.remote[r.id]?'<p class="note">Serverdəki hesabatı yalnız servis müdiri / rəhbər silə bilər. Dəyişikliklərin əvvəlki versiyaları serverdə saxlanılır.</p>':""}
   ${apprCard()}${sigDiffCard()}
-  ${state.me.role==="admin"&&!realOf(state.rep).sample?'<div class="card" id="rateBox"></div>':""}
+  ${state.me.role==="admin"&&!realOf(state.rep).sample&&!realOf(state.rep).sepv?'<div class="card" id="rateBox"></div>':""}
   <div id="delConfirm" hidden class="card"><b>Bu hesabat ${state.remote[r.id]?"mərkəzi bazadan ":""}silinsin?</b>${state.remote[r.id]?'<p class="note" style="margin:0">Son versiya “_Versiyalar” qovluğunda qalır, lazım olsa bərpa etmək olar.</p>':""}<div class="actions"><button class="btn danger" id="bDelYes">Bəli, sil</button><button class="btn" id="bDelNo">Ləğv et</button></div></div>
   <div id="histBox"></div>
   <p class="note">Önizləmə (A4):</p><div class="paperwrap" id="pw"><div class="paperscale" id="ps">${paperHTML(r,null)}</div></div>`}
@@ -3015,13 +3032,13 @@ function apprBanner(all){const P=all.filter(needsAppr);if(state.me.role!=="admin
   return `<details class="card remind" role="status"${state.af||localStorage.getItem("ups.abOpen")!=="0"?" open":""} ontoggle="try{localStorage.setItem('ups.abOpen',this.open?'1':'0')}catch(e){}"><summary style="cursor:pointer"><h3 style="display:inline">${state.af?"Yalnız təsdiq gözləyən hesabatlar göstərilir":"Təsdiq gözləyən hesabatlar: "+P.length}</h3>${S?` <span class="chip warn">${S} “iş bitdi”</span>`:""}</summary><p class="note" style="margin:8px 0 0">${S?S+" hesabatı işçi “iş bitdi” kimi göndərib. ":""}Hesabatı açın → “Hesabat” bölməsi → yoxlayın, lazım olsa düzəldin və “Təsdiq et” basın. Təsdiqdən sonra iş Satış və Anbar proqramına gedir.</p>
    <div class="actions"><button class="btn sm${state.af?"":" pri"}" data-af="${state.af?"0":"1"}">${state.af?"Hamısını göstər":"Təsdiq gözləyənləri göstər"}</button></div></details>`}
 function apprParts(r){r=realOf(r);const L=[];(r.devices||[]).forEach(d=>(d.parts||[]).forEach(p=>{if(p&&String(p.name||p.code||"").trim())L.push(p)}));return L}
-function apprCard(){const r=realOf(state.rep);if(!r||r.sample)return "";const A=apprOf(r),adm=state.me.role==="admin",P=apprParts(r);
-  const parts=P.length?`<div class="maptbl"><table class="ltbl"><tr><th style="text-align:left">Dəyişdirilən hissə</th><th style="text-align:left">Kod</th><th>Say</th></tr>${P.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.code||"")}</td><td class="c">${esc(p.qty||"1")}</td></tr>`).join("")}</table></div>`:'<p class="note" style="margin:0">Dəyişdirilən hissə yazılmayıb — Satışa yalnız xidmət haqqı gedəcək.</p>';
+function apprCard(){const r=realOf(state.rep);if(!r||r.sample)return "";if(r.sepv)return sepCardHtml(r.sepv);const A=apprOf(r),adm=state.me.role==="admin",P=apprParts(r);
+  const parts=P.length?`<div class="maptbl"><table class="ltbl"><tr><th style="text-align:left">Dəyişdirilən hissə</th><th style="text-align:left">Kod</th><th>Say</th></tr>${P.map((p,i)=>`<tr><td>${esc(p.name)}${A?(p.own?'<br><span class="chip">müştəriyə aiddir</span>':""):`<label class="ownck"><input type="checkbox" data-ownr="${i}"${p.own?" checked":""}> Müştəriyə aiddir — anbardan çıxılmasın</label>`}</td><td>${esc(p.code||"")}</td><td class="c">${esc(p.qty||"1")}</td></tr>`).join("")}</table></div>`:'<p class="note" style="margin:0">Dəyişdirilən hissə yazılmayıb — Satışa yalnız xidmət haqqı gedəcək.</p>';
   if(A)return `<div class="card" id="apprBox" style="border-left:4px solid var(--ok)"><h3>✓ Təsdiqlənib</h3><p class="note" style="margin:0">${esc(A.by||"")} · ${esc(fmtDT(A.at))}. İş Satış və Anbar proqramına göndərilir (server 15 dəqiqədən bir yoxlayır). ${adm?"Təsdiqdən sonrakı düzəlişlər Satışdakı sənədə avtomatik keçmir — orada düzəldin.":"Hesabatı artıq yalnız rəhbər dəyişə bilər."}</p>
    ${adm?'<div class="actions"><button class="btn sm ghost" id="apprUndo">Təsdiqi geri al</button></div>':""}</div>`;
   const bill=`<p style="margin:6px 0"><b>Hesab:</b> ${esc(String(r.cl.payer||"").trim()||r.cl.name||"—")}${String(r.cl.payer||"").trim()?` <span class="note">(obyekt: ${esc(r.cl.name||"")})</span>`:""} · <b>Növ:</b> ${esc(r.svc.type||"—")}${r.svc.type&&!/planl/i.test(r.svc.type)?' <span class="note">— müqavilə səfəri sayılmır, Satışda qaralama kimi qiymətləndirilir</span>':""}</p>`;
   if(adm)return `<div class="card" id="apprBox" style="border-left:4px solid var(--warn)"><h3>Rəhbər təsdiqi</h3>${bill}<p class="note" style="margin:0">${r.sub&&r.sub.at?`<b>${esc(r.sub.by||"İşçi")}</b> işi ${esc(fmtDT(r.sub.at))} bitmiş kimi göndərib. `:""}Hesabatı yoxlayın, lazım olsa istənilən bölmədə düzəliş edin (xüsusilə “Görülən işlər” → dəyişdirilən hissələr: anbardan bunlar çıxılacaq). Təsdiqdən sonra iş Satış və Anbar proqramına gedir, işçi hesabatı artıq dəyişə bilmir.</p>
-   ${parts}<div class="actions"><button class="btn pri" id="apprGo">✓ Yoxladım — təsdiq et</button></div></div>`;
+   ${parts}<div class="actions"><button class="btn pri" id="apprGo">✓ Yoxladım — təsdiq et</button>${sepBoss()?'<button class="btn" id="sepGo">📁 Yoxladım — ayrıca saxla</button>':""}</div>${sepBoss()?'<p class="note" style="margin:0">“Ayrıca saxla”: hesabat bütün siyahılardan çıxır, Satış və Anbara və Satis-servisə heç nə getmir, anbardan heç nə çıxılmır, heç kimə bildiriş gəlmir.</p>':""}</div>`;
   if(r.sub&&r.sub.at)return `<div class="card" id="apprBox"><h3>Rəhbərin təsdiqini gözləyir</h3><p class="note" style="margin:0">${esc(fmtDT(r.sub.at))} göndərildi. Rəhbər / servis müdiri yoxlayıb təsdiq edəndən sonra iş Satış və Anbar proqramına gedir.</p><div class="actions"><button class="btn sm ghost" id="subUndo">Geri götür (düzəliş edəcəm)</button></div></div>`;
   return `<div class="card" id="apprBox"><h3>İş bitdi?</h3><p class="note" style="margin:0">Hesabatı doldurub imzaladıqdan sonra rəhbərə / servis müdirinə yoxlamağa göndərin. Təsdiqdən sonra hesabatı yalnız rəhbər dəyişə bilər.</p>${parts}<div class="actions"><button class="btn pri" id="subGo">İş bitdi — rəhbərə yoxlamağa göndər</button></div></div>`}
 async function setAppr(kind,on){await flush();const r=realOf(state.rep);
@@ -3052,22 +3069,68 @@ async function apprPdf(id){try{toast("PDF mühasib üçün serverə hazırlanır
     toast("PDF serverə yükləndi — mühasib Satış və Anbarda görür");
     try{if(await devPdfs(r,"az"))toast("Hər cihazın öz PDF-i də yükləndi (QR üçün)")}catch(e){}}
   catch(e){toast("Təsdiqlənmiş hesabatın PDF-i serverə yüklənmədi — “PDF hazırla” düyməsini basın",8000)}}
-function bindAppr(){const two=(id,fn,txt)=>{const b=$("#"+id);if(b)b.onclick=()=>{if(b.dataset.confirm!=="1"){b.dataset.confirm="1";b.textContent=txt;return}b.disabled=true;fn()}};
-  two("apprGo",()=>setAppr("appr",true),"Təsdiq edilsin? Yenidən basın");
+/* ---- ayrı saxlanılmışlar ---- */
+function sepErr(e){const m=e&&(e.data&&e.data.error||e.message)||"";return m==="forbidden"?"Bunu yalnız rəhbər edə bilər":m==="approved"?"Hesabat artıq təsdiqlənib — əvvəl təsdiqi geri alın":m==="unknown_action"||m==="unknown"?"Server hələ yenilənməyib":m==="not_found"?"Hesabat serverdə tapılmadı":"İnternet lazımdır — bağlantını yoxlayıb yenidən cəhd edin"}
+function sepAsk(){const w=document.createElement("div");w.id="sepDlg";w.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px";
+  w.innerHTML=`<div class="card" role="dialog" aria-label="Ayrıca saxla" style="max-width:420px;width:100%;max-height:90vh;overflow:auto"><h3>Ayrıca saxla</h3><p class="note" style="margin:0">Hesabat “İşdə”, “Təsdiqlənmiş” və “Hamısı” siyahılarından çıxacaq. Müştəri, cihaz, detal və işçi bölmələrində də görünməyəcək, Satışa və anbara getməyəcək. Planlı servis xəbərdarlığı dəyişmir.</p>
+  <label class="f"><span>Səbəb (istəyə görə)</span><select id="sepW"><option value=""></option><option>Ödənişsiz iş</option><option>Zəmanət işi</option><option>Daxili / sınaq</option><option>Digər</option></select></label>
+  <label class="f"><span>Qeyd (istəyə görə)</span><input id="sepM" type="text" maxlength="300"></label>
+  <div class="actions"><button class="btn pri" id="sepOk">Ayrıca saxla</button><button class="btn" id="sepNo">Ləğv et</button></div></div>`;
+  document.body.appendChild(w);w.querySelector("#sepNo").onclick=()=>w.remove();const ok=w.querySelector("#sepOk");
+  ok.onclick=async()=>{const why=w.querySelector("#sepW").value,memo=w.querySelector("#sepM").value.trim();ok.disabled=true;w.querySelector("#sepNo").disabled=true;ok.textContent="Saxlanılır…";
+    try{await sepKeep(why,memo);w.remove()}catch(e){ok.disabled=false;w.querySelector("#sepNo").disabled=false;ok.textContent="Ayrıca saxla";toast(sepErr(e),7000)}}}
+/* first the latest text must be on the server, then the server takes the report out of everything */
+async function sepKeep(why,memo){const r=realOf(state.rep),id=r.id;await flush();if(!state.remote[id]&&!state.pending.has(id))await persist(r);
+  for(let i=0;i<60&&(state.pending.has(id)||!state.remote[id]);i++){if(!state.syncing){await sync({all:true});if(state.online===false)throw new Error("offline")}if(state.pending.has(id)||!state.remote[id])await new Promise(z=>setTimeout(z,700))}
+  if(state.pending.has(id)||!state.remote[id])throw new Error("pending");
+  await api("sep_set",{id,on:true,why,memo});
+  clearTimeout(saveTimer);state.dirty=false;state.cur=null;state.rep=null;const no=r.svc&&r.svc.repno;
+  delete state.reports[id];delete state.remote[id];state.pending.delete(id);savePending();RDB.del([id]).catch(()=>{});if(!RDB.ok)saveLocalReports();LS.set("ups.remote",Object.values(state.remote));
+  state.hid=(state.hid||[]).concat(id);if(no){state.resv=sepResv().concat(no);LS.set("ups.resv",state.resv)}state.itemRows=null;state.sepL=null;
+  toast(sepOn()?"Ayrıca saxlanıldı — “Ayrı saxlanılmışlar” bölməsindədir":"Ayrıca saxlanıldı. Görmək üçün: Ayarlar → “Ayrı saxlanılmışlar” bölməsini göstər",7000);renderHome()}
+function sepRows(){const L=state.sepL;if(!L)return `<p class="note">${state.sepE?esc(state.sepE):"Yüklənir…"}</p>`;const q=state.q||"",V=L.filter(s=>!q||nkHas([s.repno,s.client,s.payer,s.obj,s.model,s.sn,s.sns,s.eng,s.type,s.why,s.memo].join(" "),q)).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.at||0)-(a.at||0));
+  if(!V.length)return `<div class="empty"><h3>${L.length?"Heç nə tapılmadı":"Ayrı saxlanılmış hesabat yoxdur"}</h3><p class="note" style="margin:0">Bu bölməni yalnız rəhbər görür.</p></div>`;
+  return `<div class="rlist">${V.map(s=>`<div class="rwrap"><button class="rcard" data-sep="${esc(s.id)}" data-st="none"><span class="t">${esc(s.client||"Adsız müştəri")}</span><span class="chip">📁 ayrı</span><span class="m"><span class="no">${esc(s.repno||"№ yoxdur")}</span><span class="dt">${esc(fmtDate(s.date))}</span><span class="dv">${esc([s.brand,s.model].filter(Boolean).join(" "))}</span>${s.eng?wChip(s.eng):""}${s.why?`<span class="chip">${esc(s.why)}</span>`:""}</span></button></div>`).join("")}</div>`}
+function sepBind(){document.querySelectorAll("[data-sep]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{const g=await api("sep_get",{id:b.dataset.sep}),n=normalize(g.report);const s=g.item||{};n.sepv={why:s.why||"",memo:s.memo||"",by:s.by||"",at:s.at||0};openReport(n)}catch(e){b.disabled=false;toast(sepErr(e))}})}
+async function sepLoad(){if(state.sepBusy||!sepOn())return;if(state.sepL&&Date.now()-(state.sepAt||0)<20000)return;state.sepBusy=true;
+  try{const j=await api("sep_list");state.sepL=j.items||[];state.sepE=""}catch(e){state.sepE=sepErr(e)}
+  finally{state.sepBusy=false;state.sepAt=Date.now()}
+  if(state.view!=="home")return;const n=document.querySelector('[data-hf="sep"] .note');if(n&&state.sepL)n.textContent=state.sepL.length;const x=$("#sepBox");if(x){x.innerHTML=sepRows();sepBind()}}
+function sepCardHtml(s){return `<div class="card" id="apprBox" style="border-left:4px solid var(--idle)"><h3>📁 Ayrı saxlanılıb</h3><p class="note" style="margin:0">${esc([s.by,s.at?fmtDT(s.at):"",s.why,s.memo].filter(Boolean).join(" · "))}. Satışa, anbara və başqa bölmələrə məlumat getməyib.</p>
+  <div class="actions"><button class="btn pri" id="sepAppr">✓ Satışa göndər (təsdiq et)</button><button class="btn" id="sepUndo">Adi siyahıya qaytar (təsdiqsiz)</button></div></div>`}
+async function sepBack(appr){const id=realOf(state.rep).id;let R;
+  try{R=normalize((await api("sep_set",{id,on:false})).report)}catch(e){toast(sepErr(e),7000);renderEditor();return}
+  delete R.sepv;state.reports[id]=R;state.hid=(state.hid||[]).filter(x=>x!==id);state.resv=sepResv().filter(x=>x!==R.svc.repno);LS.set("ups.resv",state.resv);state.sepL=null;if(state.hf==="sep")state.hf="work";
+  openReport(R);state.tab="rep";renderEditor();
+  if(appr)await setAppr("appr",true);else{try{await persist(R)}catch(e){}sync({all:true});toast("Adi siyahıya qaytarıldı (“İşdə”)")}}
+function sepSetCard(){const m=document.getElementById("main");if(state.view!=="settings"||!m||!sepBoss()||document.getElementById("sepSet"))return;const c=m.querySelector(".card");
+  const h=`<div class="card" id="sepSet"><h3>📁 Ayrı saxlanılmış hesabatlar</h3><label class="ownck" style="font-size:15px"><input type="checkbox" id="sepTog"${LS.get("ups.sepOn")===true?" checked":""}> “Ayrı saxlanılmışlar” bölməsini göstər</label><p class="note" style="margin:0">Yalnız rəhbər görür və yalnız bu cihazda işləyir. Yandıranda ana səhifədə “Hamısı”nın yanında əlavə bölmə çıxır.</p></div>`;
+  const nx=c&&c.nextElementSibling,at=nx&&nx.tagName==="P"?nx:c;if(at)at.insertAdjacentHTML("afterend",h);else m.insertAdjacentHTML("beforeend",h);
+  document.getElementById("sepTog").onchange=e=>{LS.set("ups.sepOn",e.target.checked);if(!e.target.checked){state.sepL=null;if(state.hf==="sep")state.hf="work"}toast(e.target.checked?"Bölmə ana səhifədə görünəcək":"Bölmə gizlədildi")}}
+/* a part that belongs to the customer */
+const ownCk=i=>{const p=(state.cur&&state.cur.parts||[])[i]||{};return `<label class="ownck"><input type="checkbox" data-own="${i}"${p.own?" checked":""}> Müştəriyə aiddir — anbardan çıxılmasın</label>`};
+document.addEventListener("change",e=>{const b=e.target;if(!b||!b.dataset||!state.rep||(b.dataset.own===undefined&&b.dataset.ownr===undefined)||lockedRep(state.rep))return;
+  const p=b.dataset.own!==undefined?(state.cur.parts||[])[+b.dataset.own]:apprParts(state.rep)[+b.dataset.ownr];if(!p)return;if(b.checked)p.own=1;else delete p.own;markDirty();
+  if(state.tab==="rep"&&$("#ps")){try{$("#ps").innerHTML=paperHTML(state.cur,null,state.plang||"az");fitPaper()}catch(x){}}});
+(function(){const s=document.createElement("style");s.textContent=".ownck{display:flex;gap:8px;align-items:center;font-size:13.5px;font-weight:600;margin:4px 0;cursor:pointer}.ownck input{width:20px;height:20px;min-height:0;flex:none;margin:0}";document.head.appendChild(s);
+  const rs=renderSettings;renderSettings=function(){const x=rs.apply(this,arguments);try{sepSetCard()}catch(e){}return x}})();
+function bindAppr(){const sg=$("#sepGo");if(sg)sg.onclick=sepAsk;const two=(id,fn,txt)=>{const b=$("#"+id);if(b)b.onclick=()=>{if(b.dataset.confirm!=="1"){b.dataset.confirm="1";b.textContent=txt;return}b.disabled=true;fn()}};
+  two("apprGo",()=>setAppr("appr",true),"Təsdiq edilsin? Yenidən basın");two("sepAppr",()=>sepBack(true),"Satışa getsin? Yenidən basın");two("sepUndo",()=>sepBack(false),"Qaytarılsın? Yenidən basın");
   two("apprUndo",()=>setAppr("appr",false),"Geri alınsın? Yenidən basın");
   two("subGo",()=>setAppr("sub",true),"Göndərilsin? Yenidən basın");
   const u=$("#subUndo");if(u)u.onclick=()=>setAppr("sub",false)}
 /* an approved report is read-only for workers: everything except navigation, PDF, print, Excel and language is disabled */
 function applyLock(){if(!lockedRep(state.rep))return;const m=$("#main");if(!m)return;const A=apprOf(state.rep);
-  if(A)m.insertAdjacentHTML("afterbegin",`<div class="banner" style="margin:0 0 12px">Bu hesabat ${esc(A.by||"rəhbər")} tərəfindən təsdiqlənib — yalnız baxmaq olar. Dəyişiklik lazımdırsa, rəhbərə / servis müdirinə deyin.</div>`);
+  if(realOf(state.rep).sepv)m.insertAdjacentHTML("afterbegin",`<div class="banner" style="margin:0 0 12px">📁 Ayrı saxlanılmış hesabat — yalnız baxmaq olar. Dəyişmək üçün əvvəl adi siyahıya qaytarın (“Hesabat” bölməsi).</div>`);
+  else if(A)m.insertAdjacentHTML("afterbegin",`<div class="banner" style="margin:0 0 12px">Bu hesabat ${esc(A.by||"rəhbər")} tərəfindən təsdiqlənib — yalnız baxmaq olar. Dəyişiklik lazımdırsa, rəhbərə / servis müdirinə deyin.</div>`);
   else m.insertAdjacentHTML("afterbegin",`<div class="banner" style="margin:0 0 12px"><b>Bu hesabat ${esc(ownerOf(state.rep))} tərəfindən hazırlanıb</b> — yalnız baxmaq olar. Başqasının hesabatını yalnız rəhbər dəyişə bilər.<br>Bu müştəridə iş görmüsünüzsə, öz adınıza yeni hesabat açın:
     <div class="actions" style="margin-top:8px"><button class="btn sm pri" id="fkNext">Öz adıma yeni hesabat (müştəri və cihazlar köçürülür)</button><button class="btn sm" id="fkFull">Tam surətini öz adıma aç</button></div></div>`);
   m.querySelectorAll("input,textarea,select").forEach(e=>{e.disabled=true});
-  m.querySelectorAll("button").forEach(b=>{if(b.dataset.go||b.dataset.dev||b.dataset.lang||b.dataset.dedit||["bPdf","bPrint","bXls","bHist","svcCopy","fkNext","fkFull"].includes(b.id))return;b.disabled=true});
+  m.querySelectorAll("button").forEach(b=>{if(b.dataset.go||b.dataset.dev||b.dataset.lang||b.dataset.dedit||["bPdf","bPrint","bXls","bHist","svcCopy","fkNext","fkFull","sepAppr","sepUndo"].includes(b.id))return;b.disabled=true});
   const fn=$("#fkNext");if(fn)fn.onclick=()=>startCopy(state.rep);
   const ff=$("#fkFull");if(ff)ff.onclick=()=>{const r=forkReport(state.rep);startReport(r);state.tab="svc";renderEditor();window.scrollTo(0,0);toast("Sizin adınıza yeni hesabat açıldı: "+(r.svc.repno||"")+" — orijinal hesabat dəyişmir")};
   const ad=$("#addDev");if(ad)ad.disabled=true;const fk=$("#flukeCard");if(fk)fk.hidden=true;m.querySelectorAll(".drop").forEach(d=>{d.style.pointerEvents="none";d.ondrop=e=>e.preventDefault()})}
-function canDelete(r){if(r.sample)return true;if(state.remote[r.id])return state.me.role==="admin";return true}
+function canDelete(r){if(r.sample)return true;if(realOf(r).sepv)return false;if(state.remote[r.id])return state.me.role==="admin";return true}
 async function showHistory(){const box=$("#histBox"),id=state.cur.id;box.innerHTML='<div class="card"><p class="note" style="margin:0">Versiyalar yüklənir…</p></div>';
   try{const h=await api("history",{id});
     box.innerHTML=`<div class="card"><h3>Əvvəlki versiyalar</h3><p class="note" style="margin:0">Hər sətir hesabatın həmin vaxta qədərki halıdır; adı o versiyanı saxlayan işçidir. “Bərpa et” hesabatı həmin hala qaytarır, indiki hal da yeni versiya kimi saxlanılır. “Ayrıca hesabat kimi” — köhnə versiya ayrıca hesabat olur, indiki hesabat da qalır (məs. başqa işçi sizin hesabatınızın üstündə yeni iş yazıbsa).</p>${h.items.length?h.items.map(v=>`<div class="mhead"><b>${esc((d=>isNaN(d)?v.at:fmtDate(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"))+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"))(new Date(v.at)))}</b><span class="note">${esc(v.by||"")}</span><button class="btn sm" data-rev="${esc(v.rev)}">Bərpa et</button><button class="btn sm" data-revnew="${esc(v.rev)}" title="Bu versiya ayrıca hesabat kimi açılır, indiki hesabat dəyişmir">Ayrıca hesabat kimi</button></div>`).join(""):'<p class="note" style="margin:0">Hələ əvvəlki versiya yoxdur.</p>'}</div>`;
@@ -3315,7 +3378,7 @@ function paperHTML(R,_a,lang){PL=lang||state.plang||"az";const r=realOf(R),keep=
         const chunks=rowsH.length>45?tblChunks(hdr,rowsH,30):[rowsH];
         h+=(V.bat.tblB==="0"?"":chunks.map((c,ci)=>W((ci===0?head("Akkumulyator ölçmə cədvəli (V / mΩ)"):"")+`<table class="bt">${hdr}${c.join("")}</table>`)).join(""))+(V.bat.chartR!=="0"&&a.rv.length?rChartsHTML(V,a,head("Daxili müqavimət — qruplar üzrə diaqram")):"")+(V.bat.chartV!=="0"&&a.vv.length?vChartsHTML(V,a,head("Blok gərginliyi — qruplar üzrə diaqram")):"")+(V.bat.chartT!=="0"&&a.blocks.some(b=>b.t!==null)?tChartsHTML(V,a,head("Blok temperaturu — qruplar üzrə diaqram")):"")+(V.bat.chartH!=="0"&&typeof ZSBT!=="undefined"?ZSBT.paper(r,i,V,a,head,W):"")}}
     const BD=(V.bad||[]).filter(x=>x.name);if(BD.length)h+=ZSREPL.pdfBad(BD,W,head);
-    const PT=(V.parts||[]).filter(x=>x.name);if(PT.length&&PF!=="upd")h+=W(head("Dəyişdirilən / quraşdırılan hissələr")+`<table><tr><th>#</th><th style="text-align:left">${t("Hissə")}</th><th>${t("Kod / Part №")}</th><th>${t("Say")}</th><th style="text-align:left">${t("Qeyd")}</th></tr>${PT.map((x,j)=>`<tr class="r-part"><td class="c">${j+1}</td><td>${esc(ft(x.name))}</td><td class="c">${esc(x.code)}</td><td class="c">${esc(x.qty)}</td><td>${esc(ft(x.note))}</td></tr>`).join("")}</table>`);
+    const PT=(V.parts||[]).filter(x=>x.name);if(PT.length&&PF!=="upd")h+=W(head("Dəyişdirilən / quraşdırılan hissələr")+`<table><tr><th>#</th><th style="text-align:left">${t("Hissə")}</th><th>${t("Kod / Part №")}</th><th>${t("Say")}</th><th style="text-align:left">${t("Qeyd")}</th></tr>${PT.map((x,j)=>`<tr class="r-part"><td class="c">${j+1}</td><td>${esc(ft(x.name))}</td><td class="c">${esc(x.code)}</td><td class="c">${esc(x.qty)}</td><td>${x.own?t("Müştəriyə aiddir")+(x.note?"<br>":""):""}${esc(ft(x.note))}</td></tr>`).join("")}</table>`);
     const PH=(V.photos||[]);if(PH.length){const cells=PH.map((p,q)=>`<figure class="pfig">${PHOTO_CACHE[p.id]?`<div class="pbox"><img src="${PHOTO_CACHE[p.id]}" alt=""></div>`:`<div class="pmiss">${t("Şəkil yüklənmədi")}</div>`}<figcaption>${q+1}. ${esc(ft(p.cap))}</figcaption></figure>`);
       const rowsP=[];for(let q=0;q<cells.length;q+=2)rowsP.push(`<div class="prow2">${cells.slice(q,q+2).join("")}</div>`);
       h+=rowsP.map((rw,q)=>W((q===0?head("Şəkillər"):"")+rw)).join("")}
@@ -3497,7 +3560,7 @@ async function prepareFolder(){if(!canDir())return null;
   catch(e){if(e&&e.name==="SecurityError")state.noDir=true;return null}}
 const cdir=(client,sep)=>(Array.isArray(client)?client:[client]).map(safeName).join(sep);
 /* the folder of a report: the customer, or — when the bill goes to an intermediary / contractor — <intermediary>\<customer> */
-const cfolder=r=>{r=realOf(r);const pay=String(r.cl.payer||"").trim(),nm=r.cl.name||"";return pay&&safeName(pay)!==safeName(nm)?[pay,nm||"Müştərisiz"]:nm};
+const cfolder=r=>{r=realOf(r);if(r.sepv)return "Ayrı saxlanılmışlar";const pay=String(r.cl.payer||"").trim(),nm=r.cl.name||"";return pay&&safeName(pay)!==safeName(nm)?[pay,nm||"Müştərisiz"]:nm};
 /* a customer's folder is found by its key: “İCTİMAİ TV” and “İctimai TV” go to the same (first made) folder */
 async function subDir(d,name){const want=safeName(name),k=nk(want);try{for await(const h of d.values())if(h.kind==="directory"&&nk(h.name)===k)return h}catch(e){}return d.getDirectoryHandle(want,{create:true})}
 async function writeToDir(root,client,filename,blob,sub){let d=root;const segs=[];for(const sg of (Array.isArray(client)?client:[client])){d=await subDir(d,sg);segs.push(d.name)}if(sub){d=await subDir(d,sub);segs.push(d.name)}
@@ -3624,7 +3687,7 @@ function azDateLong(iso){const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(iso||"");return
 function actData(R){const r=realOf(R),S=state.settings,rows=[],UPD=SVC_PROF(r)==="upd";
   if(UPD){const devs=[],fates=[];r.devices.forEach(d=>{const i=d.info||{},P=(d.parts||[]).filter(p=>p&&(p.name||p.kind));if(!P.length&&!(d.x&&d.x.upd&&d.x.upd.newBat))return;
       devs.push((t(TYPES[d.type].title)+" "+[i.brand,i.model].filter(Boolean).join(" ")+(i.kva?" "+i.kva+" kVA":"")+(i.sn?" (S/N "+i.sn+")":"")).replace(/\s+/g," ").trim());
-      P.forEach(p=>rows.push({name:[p.kind,p.name].filter(Boolean).join(" — ")+(p.code?" ("+p.code+")":""),sn:p.newsn||"",unit:"ədəd",qty:p.qty||"1"}));
+      P.forEach(p=>rows.push({name:[p.kind,p.name].filter(Boolean).join(" — ")+(p.code?" ("+p.code+")":"")+(p.own?" — "+t("Müştəriyə aiddir").toLowerCase():""),sn:p.newsn||"",unit:"ədəd",qty:p.qty||"1"}));
       (((d.x||{}).kit)||[]).filter(k=>k.name).forEach(k=>rows.push({name:k.name,sn:k.sn||"",unit:"ədəd",qty:k.qty||"1"}));const f=d.x&&d.x.upd&&d.x.upd.fate;if(f&&!fates.includes(f))fates.push(f)});
     rows.push({name:"Hissələrin dəyişdirilməsi, cihazın işə salınması və yoxlanılması işləri",sn:"",unit:"xidmət",qty:"1"});const place=[r.cl.obj,r.cl.addr].filter(Boolean).join(", ");
     return {r,S,rows,client:r.cl.name||"",co:S.co||"ZUVAND Grand System",dir:LS.get("ups.actdir")||"",clDir:clIsDir(r)?String(r.cl.person).trim():(LS.get("ups.actcl."+nk(r.cl.name))||r.cl.sign||r.cl.person||""),clPos:clIsDir(r)?String(r.cl.ppos).trim():"Direktor",
@@ -3819,7 +3882,7 @@ async function exportPdf(){const btn=$("#bPdf");btn.disabled=true;btn.textConten
     btn.textContent="Saxlanılır…";const blob=pdf.output("blob");if(!root&&canDir()){try{root=await pdfAskDir()}catch(e){root=null}}
     const name=fname(r,"pdf").replace(/\.pdf$/,(L!=="az"?"_"+L.toUpperCase():"")+".pdf");
     await saveFile(name,blob,cfolder(r),root,SUB_REP,{id:realOf(r).id,k:"rep"});
-    if((LS.get("ups.pdfdrive")||(realOf(r).appr&&realOf(r).appr.at))&&hasServer()&&!r.sample){btn.textContent="Serverə yüklənir…";
+    if((LS.get("ups.pdfdrive")||(realOf(r).appr&&realOf(r).appr.at))&&hasServer()&&!r.sample&&!realOf(r).sepv){btn.textContent="Serverə yüklənir…";
       try{await sync();if(state.pending.has(r.id))throw new Error("pending");
         const res=await api(L!=="az"?"pdf_lang":"pdf",Object.assign({id:r.id,client:r.cl.name,payer:r.cl.payer||"",name,data:await blobToB64(blob)},L!=="az"?{lang:L,sn:""}:{}));
         if(L==="az"&&state.remote[r.id])state.remote[r.id].pdf=res.url;const l=$("#pdfLink");if(l&&L==="az"){l.href=res.url;l.hidden=false}
@@ -3969,7 +4032,7 @@ function itemsOf(r){r=realOf(r);const keep=CUR_TYPE,keepD=CUR_DEV,out=[];
     CHK.forEach((c,j)=>{const x=d.chk[j];if(x&&(x.s==="Nasaz"||x.s==="Yararsız"))out.push([dl,sn,"Yararsız",c,"","",x.n||""])});
     if(TYPES[d.type].hasBat){try{const a=analyze(V);if(a.rep.length)out.push([dl,sn,"Yararsız","Akkumulyator bloku"+(batBrandText(V.bat)?" ("+batBrandText(V.bat)+")":""),"",String(a.rep.length),a.rep.map(b=>b.lab).join(", ")])}catch(e){}}
     (d.bad||[]).filter(x=>x.name).forEach(x=>out.push([dl,sn,"Yararsız",x.name,x.code||"",x.qty||"",x.note||""]));
-    (d.parts||[]).filter(x=>x.name).forEach(x=>out.push([dl,sn,"Dəyişdirilib",x.name,x.code||"",x.qty||"",x.note||""]))});
+    (d.parts||[]).filter(x=>x.name).forEach(x=>out.push([dl,sn,"Dəyişdirilib",x.name,x.code||"",x.qty||"",[x.own?"Müştəriyə aiddir":"",x.note||""].filter(Boolean).join(" · ")]))});
   useType(keep,keepD);return out}
 /* all items: server sheet "Detallar" + this device's unsent reports; older reports are indexed once in the background */
 /* all items are computed from the reports kept on this device (works offline); reports not yet copied to the device come from the server sheet */
@@ -4086,7 +4149,7 @@ const monthName=ym=>{const m=/^(\d{4})-(\d{2})$/.exec(ym||"");return m?MONTHS_AZ
 function logout(){clearTimeout(syncTimer);state.me={name:"",url:state.me.url||CFG.serverUrl||"",key:"",role:"",personal:false};LS.set("ups.me",state.me);
   state.tasks=[];state.taskMe="";state.ratings=null;state.itemRows=null;["ups.tasks","ups.taskMe","ups.seenTasks","ups.taskSig"].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
   state.cur=null;state.rep=null;state.online=null;state.syncErr="";$("#hTitle").innerHTML='UPS Servis Jurnalı<small>Servis hesabatları</small>';$("#hBack").hidden=true;toast("Hesabdan çıxdınız");renderWelcome()}
-function applyWho(o){if(!o)return;if(o.role)state.me.role=o.role;if(Array.isArray(o.sv))state.me.sv=o.sv;state.me.personal=!!o.personal;if(o.personal&&o.name)state.me.name=o.name;LS.set("ups.me",state.me)}
+function applyWho(o){if(!o)return;if(typeof o.boss==="boolean")state.me.boss=o.boss;state.me.sepOk=!!o.sep;if(o.role)state.me.role=o.role;if(Array.isArray(o.sv))state.me.sv=o.sv;state.me.personal=!!o.personal;if(o.personal&&o.name)state.me.name=o.name;LS.set("ups.me",state.me)}
 /* how complete the report is: per device measurements filled (40%), checklist answered (40%), works answered (20%) */
 function fillOf(r){r=realOf(r);const keep=CUR_TYPE,keepD=CUR_DEV;let sum=0,n=0;
   try{r.devices.forEach((d,i)=>{useType(d.type,d);const V=devProxy(r,i);
@@ -5469,7 +5532,7 @@ window.ZSREPL=(function(){
     return FS[sp].map(row=>`<div class="${cols[row.length]||""}">${row.map(k=>k==="grp"?grpSel(base+".grp",p.grp):fld(base+"."+k,lab(sp,k),OPT[k]||{})).join("")}</div>`).join("")}
   function partCard(p,i){migrate(p);const sp=specOf(p.kind),B=state.cur.bat||{};if(sp==="bat"&&!S(p.grp)&&nGrp(B)===1)p.grp="1";
     return `<div class="card" style="margin:0 0 10px;padding:10px;box-shadow:none" data-pcard="${i}"><div class="note" style="margin:0 0 6px"><b>${i+1}-ci hissə</b>${p.from?' · <span class="chip">sənəddən</span>':""}</div>
-      ${chips("data-pk",i,p.kind)}${fields("parts."+i,p,sp)}${fld(`parts.${i}.note`,"Qeyd")}
+      ${chips("data-pk",i,p.kind)}${fields("parts."+i,p,sp)}${fld(`parts.${i}.note`,"Qeyd")}${ownCk(i)}
       <div class="actions" style="margin:0"><button class="btn sm danger" data-delupd="${i}">Sil</button></div></div>`}
   /* ---------- the source document ---------- */
   const CACHE={};
@@ -5579,7 +5642,7 @@ window.ZSREPL=(function(){
     const rows=P.map((p,j)=>{const sp=specOf(p.kind),cat=esc(t(p.kind||"Hissə"))+(sp==="bat"&&S(p.grp)?`<br><small>${t("Qrup")} ${esc(p.grp)}</small>`:""),
       sub=[S(p.code)?t("Kod / Part №")+": "+esc(p.code):"",S(p.spec)?esc(p.spec):"",sp==="bat"?t("quraşdırma tarixi")+": "+esc(fmtDate(S(p.inst)||sd)):"",S(p.warr)&&num(p.warr)?"":""].filter(Boolean).join(" · "),
       sn=sp==="bat"?(S(p.newsn)?t("yeni")+": "+esc(S(p.newsn).split(/\n+/).filter(Boolean).join(", ")):""):[S(p.oldsn),S(p.newsn)].some(Boolean)?esc(S(p.oldsn)||"—")+" → "+esc(S(p.newsn)||"—"):"";
-      return `<tr class="r-part"><td class="c">${j+1}</td><td>${cat}</td><td>${ex(p.name||p.kind)}${sub?`<br><small>${sub}</small>`:""}${p.note?`<br><small>${ex(p.note)}</small>`:""}</td><td class="c">${esc(p.qty||"")}${sp==="bat"&&S(p.qty)?" "+t("blok"):""}</td>${anySn?`<td class="c">${sn}</td>`:""}<td class="c">${num(p.warr)?esc(p.warr)+" "+t("ay"):""}</td></tr>`}).join("");
+      return `<tr class="r-part"><td class="c">${j+1}</td><td>${cat}</td><td>${ex(p.name||p.kind)}${sub?`<br><small>${sub}</small>`:""}${p.own?`<br><small>${t("Müştəriyə aiddir")}</small>`:""}${p.note?`<br><small>${ex(p.note)}</small>`:""}</td><td class="c">${esc(p.qty||"")}${sp==="bat"&&S(p.qty)?" "+t("blok"):""}</td>${anySn?`<td class="c">${sn}</td>`:""}<td class="c">${num(p.warr)?esc(p.warr)+" "+t("ay"):""}</td></tr>`}).join("");
     return W(head("Dəyişdirilən hissələr")+`<table><tr><th>#</th><th style="text-align:left">${t("Kateqoriya")}</th><th style="text-align:left">${t("Ad / model")}</th><th>${t("Say")}</th>${anySn?`<th>${t("Köhnə S/N")} → ${t("Yeni S/N")}</th>`:""}<th>${t("Zəmanət")}</th></tr>${rows}</table>`)}
   function pdfGroups(V,P,W,head){const G=groupRows(V,P);if(!G)return "";const sd=G.sd;
     return W(head("Akkumulyator qrupları")+`<table><tr><th style="text-align:left">${t("Qrup")}</th><th>${t("Cəmi blok")}</th><th style="text-align:left">${t("Quraşdırma tarixi")}</th><th>${t("Dəyişdirildi")}</th><th>${t("Köhnə qaldı")}</th><th>${t("Köhnə blokların yaşı")}</th></tr>${G.rows.map(r=>{const y=r.old&&r.left>0?yearsBetween(r.old,sd):null;
@@ -6343,7 +6406,7 @@ const TRN=[["Güc hesablaması","Power calculation","Расчёт мощност
  ["Göstərici","Parameter","Параметр","Paramètre"],["Nəticə","Result","Результат","Résultat"],["Qeyd","Note","Примечание","Remarque"],
  ["Kabel uzunluqları (giriş / çıxış / akkumulyator)","Cable lengths (input / output / battery)","Длины кабелей (вход / выход / батарея)","Longueurs des câbles (entrée / sortie / batterie)"],
  ["Hesablama təxminidir: mis kabel (XLPE), IEC 60364-5-52; ehtiyat müddəti Peukert düsturu ilə, dəqiq nəticə akkumulyatorun datasheet boşalma cədvəlinə görə alınır.","The calculation is approximate: copper cable (XLPE), IEC 60364-5-52; backup time by Peukert's formula — the exact value is taken from the battery datasheet discharge table.","Расчёт приблизительный: медный кабель (XLPE), IEC 60364-5-52; время автономии по формуле Пейкерта — точное значение определяется по таблице разряда из паспорта аккумулятора.","Calcul approximatif : câble cuivre (XLPE), IEC 60364-5-52 ; autonomie selon la formule de Peukert — la valeur exacte se lit dans le tableau de décharge de la fiche technique de la batterie."]];
-try{TRN.forEach(([az,en,ru,fr])=>{DICT.en[az]=en;(DICT.ru=DICT.ru||{})[az]=ru;FRM[en]=fr})}catch(e){}
+try{TRN.forEach(([az,en,ru,fr])=>{DICT.en[az]=en;(DICT.ru=DICT.ru||{})[az]=ru;FRM[en]=fr})}catch(e){}try{FRM["Supplied by the customer"]="Fourni par le client"}catch(e){}
 /* hesabatın PDF-ində cihazın bölməsi */
 window.pcalcPaper=function(d,head,kv,W){const P=d&&d.pcalc;if(!P||P.show===false||!P.in)return "";const L=PL||"az",tt=s=>tl(L,s);
   const r=calc(P.in);if(!r.ok||!r.res.length)return "";const I=r.I,e=esc;
