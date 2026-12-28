@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="az">
 <head>
-<script>/*ZSUPD-BOOT*/window.ZS_BUILD=2026122801;window.ZS_APP="ups";(function(){
+<script>/*ZSUPD-BOOT*/window.ZS_BUILD=2026122901;window.ZS_APP="ups";(function(){
 /* installed app (phone APK / Windows): if a newer version was downloaded with "Yenilə", run that one instead of the built-in file */
 var K="zsupd."+ZS_APP;try{var L=location;if(!(L.protocol==="file:"||window.Capacitor||(L.hostname==="localhost"&&!L.port)))return;
 if(/[?&]zsorig=1/.test(L.search)||sessionStorage.getItem(K+".off"))return;var v=+localStorage.getItem(K+".v")||0;
@@ -480,7 +480,7 @@ window.ZSTPL=(function(){
       "upd.cp":["Part № uyğundur","Konnektorlar və bərkidilmə","Variakın sürüşmə səthi təmizləndi","Fırçaların təzyiqi və vəziyyəti","Servo motorun hərəkəti (hər iki istiqamət)","Çıxış gərginliyinin tənzimlənməsi","Bypass rejiminə keçid və geri","Yük altında yoxlama","Qoruma funksiyaları (yüksək / aşağı gərginlik)"]},
     svr:{"upd.kinds":["Tiristor / IGBT modulu","İdarəetmə kartı","Transformator","Kondensator","Rele / kontaktor","Bypass açarı","Ventilyator","Ekran / panel","Qoruyucu / avtomat","Digər"],
       "upd.cp":["Part № uyğundur","Konnektorlar və bərkidilmə","Termopasta (modul dəyişdirilibsə)","Ventilyatorun hava istiqaməti","Çıxış gərginliyinin tənzimlənməsi","Bypass rejiminə keçid və geri","Yük altında yoxlama","Qoruma funksiyaları"]},
-    gen:{"upd.kinds":["Start akkumulyatoru","Mühərrik yağı","Yağ filtri","Yanacaq filtri","Hava filtri","Soyuducu maye","Qayış","Start mühərriki","Şarj alternatoru","Gərginlik tənzimləyicisi (AVR)","İdarəetmə kontrolleri","Qızdırıcı","Digər"],
+    gen:{"upd.kinds":["Start akkumulyatoru","Mühərrik yağı","Yağ filtri","Yanacaq filtri","Hava filtri","Soyuducu maye","Qayış","Start mühərriki","Şarj alternatoru","Generatorun AVR kartı","İdarəetmə kontrolleri","Qızdırıcı","Digər"],
       "upd.cp":["Part № uyğundur","Sızma yoxlaması (yağ, yanacaq, maye)","Qayışın gərginliyi","Mühərrikin işə salınması","Yüksüz iş — gərginlik və tezlik","Yük altında yoxlama","Qəza qorumaları","Xidmət sayğacı sıfırlandı"]},
     panel:{"upd.kinds":["Avtomat açar","Kontaktor","Rele","ATS kontrolleri","Ölçü cihazı","Qoruyucu","Şin / kabel ucluğu","Siqnal lampası","Digər"],
       "upd.cp":["Part № və nominal uyğundur","Kabel və şin bərkidilməsi","Faza ardıcıllığı","ATS keçidi (şəbəkə → generator → şəbəkə)","Yük altında yoxlama","Termovizor / qızma yoxlaması"]},
@@ -3089,7 +3089,7 @@ function apprBanner(all){const P=all.filter(needsAppr);if(state.me.role!=="admin
    <div class="actions"><button class="btn sm${state.af?"":" pri"}" data-af="${state.af?"0":"1"}">${state.af?"Hamısını göstər":"Təsdiq gözləyənləri göstər"}</button></div></details>`}
 function apprParts(r){r=realOf(r);const L=[];(r.devices||[]).forEach(d=>(d.parts||[]).forEach(p=>{if(p&&String(p.name||p.code||"").trim())L.push(p)}));return L}
 function apprCard(){const r=realOf(state.rep);if(!r||r.sample)return "";if(r.sepv)return sepCardHtml(r.sepv);const A=apprOf(r),adm=state.me.role==="admin",P=apprParts(r);
-  const parts=P.length?`<div class="maptbl"><table class="ltbl"><tr><th style="text-align:left">Dəyişdirilən hissə</th><th style="text-align:left">Kod</th><th>Say</th></tr>${P.map((p,i)=>`<tr><td>${esc(p.name)}${A?(p.own?'<br><span class="chip">müştəriyə aiddir</span>':""):`<label class="ownck"><input type="checkbox" data-ownr="${i}"${p.own?" checked":""}> Müştəriyə aiddir — anbardan çıxılmasın</label>`}</td><td>${esc(p.code||"")}</td><td class="c">${esc(p.qty||"1")}</td></tr>`).join("")}</table></div>`:'<p class="note" style="margin:0">Dəyişdirilən hissə yazılmayıb — Satışa yalnız xidmət haqqı gedəcək.</p>';
+  const parts=P.length?`<div class="maptbl"><table class="ltbl"><tr><th style="text-align:left">Dəyişdirilən hissə</th><th style="text-align:left">Kod</th><th>Say</th></tr>${P.map((p,i)=>`<tr><td>${esc(p.name)}${A?(p.own?'<br><span class="chip">müştəriyə aiddir</span>':""):`<label class="ownck"><input type="checkbox" data-ownr="${i}"${p.own?" checked":""}> Müştəriyə aiddir — anbardan çıxılmasın</label>`}</td><td>${esc(p.code||"")}</td><td class="c">${esc(p.qty||"1")}${p.unit?" "+esc(p.unit):""}</td></tr>`).join("")}</table></div>`:'<p class="note" style="margin:0">Dəyişdirilən hissə yazılmayıb — Satışa yalnız xidmət haqqı gedəcək.</p>';
   if(A)return `<div class="card" id="apprBox" style="border-left:4px solid var(--ok)"><h3>✓ Təsdiqlənib</h3><p class="note" style="margin:0">${esc(A.by||"")} · ${esc(fmtDT(A.at))}. İş Satış və Anbar proqramına göndərilir (server 15 dəqiqədən bir yoxlayır). ${adm?"Təsdiqdən sonrakı düzəlişlər Satışdakı sənədə avtomatik keçmir — orada düzəldin.":"Hesabatı artıq yalnız rəhbər dəyişə bilər."}</p>
    ${adm?'<div class="actions"><button class="btn sm ghost" id="apprUndo">Təsdiqi geri al</button></div>':""}</div>`;
   const bill=`<p style="margin:6px 0"><b>Hesab:</b> ${esc(String(r.cl.payer||"").trim()||r.cl.name||"—")}${String(r.cl.payer||"").trim()?` <span class="note">(obyekt: ${esc(r.cl.name||"")})</span>`:""} · <b>Növ:</b> ${esc(r.svc.type||"—")}${r.svc.type&&!/planl/i.test(r.svc.type)?' <span class="note">— müqavilə səfəri sayılmır, Satışda qaralama kimi qiymətləndirilir</span>':""}</p>`;
@@ -3743,7 +3743,7 @@ function azDateLong(iso){const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(iso||"");return
 function actData(R){const r=realOf(R),S=state.settings,rows=[],UPD=SVC_PROF(r)==="upd";
   if(UPD){const devs=[],fates=[];r.devices.forEach(d=>{const i=d.info||{},P=(d.parts||[]).filter(p=>p&&(p.name||p.kind));if(!P.length&&!(d.x&&d.x.upd&&d.x.upd.newBat))return;
       devs.push((t(TYPES[d.type].title)+" "+[i.brand,i.model].filter(Boolean).join(" ")+(i.kva?" "+i.kva+" kVA":"")+(i.sn?" (S/N "+i.sn+")":"")).replace(/\s+/g," ").trim());
-      P.forEach(p=>rows.push({name:[p.kind,p.name].filter(Boolean).join(" — ")+(p.code?" ("+p.code+")":"")+(p.own?" — "+t("Müştəriyə aiddir").toLowerCase():""),sn:p.newsn||"",unit:"ədəd",qty:p.qty||"1"}));
+      P.forEach(p=>rows.push({name:[p.kind,p.name].filter(Boolean).join(" — ")+(p.code?" ("+p.code+")":"")+(p.own?" — "+t("Müştəriyə aiddir").toLowerCase():""),sn:p.newsn||"",unit:window.ZSREPL?ZSREPL.unitOf(p.kind):"ədəd",qty:p.qty||"1"}));
       (((d.x||{}).kit)||[]).filter(k=>k.name).forEach(k=>rows.push({name:k.name,sn:k.sn||"",unit:"ədəd",qty:k.qty||"1"}));const f=d.x&&d.x.upd&&d.x.upd.fate;if(f&&!fates.includes(f))fates.push(f)});
     rows.push({name:"Hissələrin dəyişdirilməsi, cihazın işə salınması və yoxlanılması işləri",sn:"",unit:"xidmət",qty:"1"});const place=[r.cl.obj,r.cl.addr].filter(Boolean).join(", ");
     return {r,S,rows,client:r.cl.name||"",co:S.co||"ZUVAND Grand System",dir:LS.get("ups.actdir")||"",clDir:clIsDir(r)?String(r.cl.person).trim():(LS.get("ups.actcl."+nk(r.cl.name))||r.cl.sign||r.cl.person||""),clPos:clIsDir(r)?String(r.cl.ppos).trim():"Direktor",
@@ -5530,15 +5530,19 @@ try{ZSLOC.boot()}catch(e){console.log("zsloc boot",e)}
 <script>/* ZUVAND — Yenilənmə / dəyişdirilmə: sənəd nömrəsindən detal seçimi, kateqoriyaya görə sahələr, akkumulyator qrupları, yararsız detallar */
 window.ZSREPL=(function(){
   const S=v=>String(v==null?"":v).trim();
-  const SPECS=[["bat",/akkum|battery|batar/i],["fuse",/qoruyucu|sigorta|avtomat|fuse/i],["fan",/ventilyator|soyuducu|\bfan\b|cooling/i],["cap",/kondensator|capacitor/i],["semi",/igbt|tiristor|thyristor|\bscr\b|güc modulu|rektifikator|invertor/i],["psu",/qida|güc bloku|power supply|\bpsu\b/i]];
+  const SPECS=[["sbat",/start\w*\s+(akkum|batar)/i],["flu",/ya[ğg][ıi](?![a-zəğıöüşç]*\s*filtr)|antifriz|soyuducu may|\bmaye\b|coolant|\boil\b/i],["filt",/filtr|\bfilter\b/i],["belt",/qayış|kəmər/i],["mat",/lampa|ucluğ|fırça/i],["bat",/akkum|battery|batar/i],["fuse",/qoruyucu|sigorta|avtomat|fuse/i],["fan",/ventilyator|soyuducu fan|\bfan\b|cooling fan/i],["cap",/kondensator|capacitor/i],["semi",/igbt|tiristor|thyristor|\bscr\b|güc modulu|rektifikator|invertor/i],["psu",/qida|güc bloku|power supply|\bpsu\b/i]];
   const specOf=k=>{k=S(k);if(!k)return "gen";for(const [s,re] of SPECS)if(re.test(k))return s;return "gen"};
   /* categories: the template list (upd.kinds) + the standard ones that are missing */
+  const avrK=k=>/^gərginlik tənzimləyici/i.test(S(k))?"Generatorun AVR kartı":k;
   function kinds(){let L=[];try{L=(SVL("upd.kinds")||[]).slice()}catch(e){}
+    if(CUR_TYPE==="gen")L=L.map(avrK);
     const bat=updHasBat();if(!bat)L=L.filter(k=>specOf(k)!=="bat");
     const has=sp=>L.some(k=>specOf(k)===sp);if(bat&&!has("bat"))L.unshift("Akkumulyator");
-    [["fan","Soyuducu fan"],["psu","Qida bloku"],["semi","IGBT"],["fuse","Qoruyucu"],["cap","Kondensator"]].forEach(([sp,n])=>{if(!has(sp)){const i=L.findIndex(x=>/^dig/i.test(x));L.splice(i<0?L.length:i,0,n)}});
+    const AD={gen:["fuse"],avr:["psu","fan","fuse"],panel:["fuse","psu"],pfc:["fan","fuse","cap"],bms:["psu","fuse"],pq:["psu","fuse"]}[CUR_TYPE];
+    [["fan","Soyuducu fan"],["psu","Qida bloku"],["semi","IGBT"],["fuse","Qoruyucu"],["cap","Kondensator"]].forEach(([sp,n])=>{if(!has(sp)&&(!AD||AD.includes(sp))){const i=L.findIndex(x=>/^dig/i.test(x));L.splice(i<0?L.length:i,0,n)}});
     if(!L.some(x=>/^dig/i.test(x)))L.push("Digər");return L}
-  const catFor=name=>{const sp=specOf(name),L=kinds();if(sp!=="gen"){const k=L.find(x=>specOf(x)===sp);if(k)return k}return L.find(x=>/^dig/i.test(x))||L[L.length-1]||""};
+  const wds=x=>S(x).toLocaleLowerCase("az").split(/[^a-zəğıöüşç0-9]+/i).filter(w=>w.length>1);
+  const catFor=name=>{const sp=specOf(name),L=kinds();if(["flu","filt","sbat","belt"].includes(sp)){const N=wds(name),k=L.find(x=>specOf(x)===sp&&wds(x).every(w=>N.some(n=>n.startsWith(w.slice(0,5)))));if(k)return k;if(sp==="flu"||sp==="filt")return L.find(x=>/^dig/i.test(x))||""}if(sp!=="gen"){const k=L.find(x=>specOf(x)===sp);if(k)return k}return L.find(x=>/^dig/i.test(x))||L[L.length-1]||""};
   const FS={
     bat:[["grp","qty"],["nm","code","warr"],["inst","newsn"]],
     fan:[["brand","model","qty"],["spec","code","warr"],["oldsn","newsn"]],
@@ -5546,19 +5550,29 @@ window.ZSREPL=(function(){
     semi:[["brand","nm","model"],["qty","oldsn","newsn"],["warr"]],
     fuse:[["where"],["brand","nm","model"],["spec","qty","warr"]],
     cap:[["brand","model","qty"],["spec","oldsn","newsn"],["warr"]],
+    sbat:[["brand","model","qty"],["spec","warr"],["oldsn","newsn"]],
+    flu:[["nm","brand"],["model","qty"]],
+    filt:[["brand","code","qty"]],
+    belt:[["brand","code","qty"]],
+    mat:[["brand","model","qty"],["code","spec"]],
     gen:[["brand","nm","model"],["code","qty","warr"],["oldsn","newsn"]]};
+  /* a value written before in a field this category no longer has stays visible, so it can be removed */
+  const XF=["model","spec","code","warr","oldsn","newsn"];
   const LB={grp:"Hansı qrupda",qty:"Say",nm:"Adı",code:"Kod / Part №",warr:"Zəmanət, ay",inst:"Yeni quraşdırma tarixi",newsn:"Yeni S/N",oldsn:"Köhnə S/N",brand:"İstehsalçı / marka",model:"Model / kod",spec:"Ölçü / parametr",where:"Hansı dövrənin / cihazın qoruyucusu (məs. IGBT)"};
-  const LBX={bat:{qty:"Dəyişdirilən blok sayı",nm:"Marka / model",newsn:"Yeni seriya nömrələri (ixtiyari)"},fan:{brand:"Marka",spec:"Ölçü / gərginlik"},psu:{spec:"Çıxış gərginliyi / güc"},fuse:{spec:"Cərəyan A / gərginlik V"},cap:{spec:"Tutum µF / gərginlik V"}};
+  const LBX={bat:{qty:"Dəyişdirilən blok sayı",nm:"Marka / model",newsn:"Yeni seriya nömrələri (ixtiyari)"},fan:{brand:"Marka",spec:"Ölçü / gərginlik"},psu:{spec:"Çıxış gərginliyi / güc"},fuse:{spec:"Cərəyan A / gərginlik V"},cap:{spec:"Tutum µF / gərginlik V"},sbat:{spec:"Tutum (Ah) / start cərəyanı (CCA)"},flu:{nm:"Adı (məs. Antifriz, Motor yağı)",brand:"Marka",model:"Növü (məs. 15W-40, G12)",qty:"Miqdarı, litr"},filt:{code:"Filtrin nömrəsi (Part №)"},belt:{code:"Qayışın ölçüsü / nömrəsi"}};
   const lab=(sp,k)=>(LBX[sp]&&LBX[sp][k])||LB[k];
-  const OPT={qty:{n:1},warr:{n:1},inst:{date:1},newsn:{area:1}};
+  const OPT={qty:{n:1},warr:{n:1},inst:{date:1},newsn:{area:1},oldsn:{area:1}};
+  const unitOf=k=>specOf(k)==="flu"?"litr":"ədəd";
   const hasNm=sp=>FS[sp].some(r=>r.includes("nm"));
   const ux=(c)=>{c=c||state.cur;const X=c.x||(c.x={});return X.upd||(X.upd={})};
   const rr=()=>{markDirty();const y=window.scrollY;renderEditor();window.scrollTo(0,y)};
   const locked=()=>!!(state.rep&&lockedRep(state.rep));
   function fixName(p){const sp=specOf(p.kind);let n;
-    if(sp==="bat")n=S(p.nm);else{n=[p.brand,hasNm(sp)?p.nm:"",p.model].map(S).filter(Boolean).join(" ");if(sp==="fuse"&&S(p.where))n=(S(p.where)+" qoruyucusu"+(n?" "+n:""))}
-    p.name=n||S(p.kind)||""}
-  const migrate=p=>{if(p.nm===undefined&&!S(p.brand)&&!S(p.model)){if(hasNm(specOf(p.kind)))p.nm=S(p.name);else{p.nm="";if(S(p.name)&&S(p.name)!==S(p.kind))p.model=S(p.name)}}};
+    if(sp==="bat")n=S(p.nm);else{n=(sp==="flu"?[p.nm,p.brand,p.model]:[p.brand,hasNm(sp)?p.nm:"",p.model]).map(S).filter(Boolean).join(" ");if(sp==="fuse"&&S(p.where))n=(S(p.where)+" qoruyucusu"+(n?" "+n:""))}
+    p.name=n||S(p.kind)||"";if(sp==="flu")p.unit="litr";else delete p.unit}
+  const migrate=p=>{if(CUR_TYPE==="gen"&&p.kind&&avrK(p.kind)!==p.kind){const o=p.kind;p.kind=avrK(o);if(p.name===o)p.name=p.kind}
+    if(p.nm===undefined&&!S(p.brand)&&!S(p.model)){if(hasNm(specOf(p.kind)))p.nm=S(p.name);else{p.nm="";if(S(p.name)&&S(p.name)!==S(p.kind))p.model=S(p.name)}}
+    if(specOf(p.kind)==="flu"&&!S(p.nm)&&/antifriz|ya[ğg]|maye/i.test(S(p.model))){p.nm=S(p.model);p.model="";p.unit="litr"}};
   const batTotal=V=>{const B=(V&&V.bat)||{},per=Math.floor(num(B.per))||0;return per?per*nGrp(B):((B.blocks||[]).length||0)};
   const nGrp=B=>Math.max(1,Math.min(8,Math.floor(num((B||{}).str))||1));
   /* ---------- battery groups: how many blocks, install dates, how many replaced ---------- */
@@ -5581,11 +5595,11 @@ window.ZSREPL=(function(){
      ${G.un?`<p class="note" style="margin:6px 0 0;color:var(--bad)">${G.un} blokun qrupu seçilməyib — aşağıda “Hansı qrupda” sahəsini doldurun.</p>`:""}
      ${!G.per?'<p class="note" style="margin:6px 0 0">“Akkum.” bölməsində “Bir qrupdakı blok sayı”nı yazın — köhnə qalan blokların sayı hesablanacaq.</p>':""}</div>`}
   /* ---------- the part form ---------- */
-  const chips=(attr,idx,cur)=>`<div class="devbar" style="margin:0 0 8px" role="group">${kinds().map((k,ki)=>`<button type="button" class="dchip" ${attr}="${idx}:${ki}" aria-pressed="${k===cur}">${esc(k)}</button>`).join("")}</div>`;
+  const chips=(attr,idx,cur)=>`<div class="devbar" style="margin:0 0 8px" role="group">${S(cur)&&!kinds().includes(cur)?`<button type="button" class="dchip" aria-pressed="true">${esc(cur)}</button>`:""}${kinds().map((k,ki)=>`<button type="button" class="dchip" ${attr}="${idx}:${ki}" aria-pressed="${k===cur}">${esc(k)}</button>`).join("")}</div>`;
   function grpSel(path,val){const B=state.cur.bat||{},ns=nGrp(B),per=Math.floor(num(B.per))||0;let o='<option value=""></option>';for(let s=1;s<=ns;s++){const d=gInst(B,s);o+=`<option value="${s}"${String(val)===String(s)?" selected":""}>Qrup ${s}${d?" — "+esc(fmtDate(d)):""}${per?" · "+per+" blok":""}</option>`}
     return `<label class="f"><span>Hansı qrupda</span><select id="f-${path.replace(/\./g,"-")}" data-path="${path}">${o}</select></label>`}
   function fields(base,p,sp){const cols=["","","grid2","grid3"];
-    return FS[sp].map(row=>`<div class="${cols[row.length]||""}">${row.map(k=>k==="grp"?grpSel(base+".grp",p.grp):fld(base+"."+k,lab(sp,k),OPT[k]||{})).join("")}</div>`).join("")}
+    return FS[sp].map(row=>`<div class="${cols[row.length]||""}">${row.map(k=>k==="grp"?grpSel(base+".grp",p.grp):fld(base+"."+k,lab(sp,k),OPT[k]||{})).join("")}</div>`).join("")+(["flu","filt","belt","mat","sbat"].includes(sp)?(X=>X.length?`<div class="${cols[Math.min(3,X.length)]||""}">${X.map(k=>fld(base+"."+k,lab(sp,k),OPT[k]||{})).join("")}</div>`:"")(XF.filter(k=>S(p[k])&&!FS[sp].some(R=>R.includes(k)))):"")}
   function partCard(p,i){migrate(p);const sp=specOf(p.kind),B=state.cur.bat||{};if(sp==="bat"&&!S(p.grp)&&nGrp(B)===1)p.grp="1";
     return `<div class="card" style="margin:0 0 10px;padding:10px;box-shadow:none" data-pcard="${i}"><div class="note" style="margin:0 0 6px"><b>${i+1}-ci hissə</b>${p.from?' · <span class="chip">sənəddən</span>':""}</div>
       ${chips("data-pk",i,p.kind)}${fields("parts."+i,p,sp)}${fld(`parts.${i}.note`,"Qeyd")}${ownCk(i)}
@@ -5652,9 +5666,9 @@ window.ZSREPL=(function(){
       <p class="note" style="margin:0 0 8px">“Dəyişdirildi” seçilənlər “Dəyişdirilənlər” bölməsinə keçir, qalanlar “Yararsız” bölməsində qalır. “Sonraya” — növbəti servisə / qiymət təklifinə saxlanılır. “Lazım deyil” — bu detal hesabatda heç görünmür. Sənəddəki say çoxdursa və az dəyişdirmisinizsə, qalan hissə “Yararsız”da qalır.</p>
       ${(S0.items||[]).length?S0.items.map((it,i)=>{const d=(U.dec||{})[it.k]||"stay",left=(d==="done"&&pi0(P,it)>=0)?(Math.floor(num(it.qty))||0)-(Math.floor(num(P[pi0(P,it)].qty))||0):0,pi=P.findIndex(p=>p&&p.from===it.k);
        return `<div class="card" style="margin:0 0 8px;padding:10px;box-shadow:none${d==="done"?";background:var(--ok-bg)":""}${d==="drop"?";opacity:.55":""}"><div><b>${esc(it.name)}</b> <span class="chip ${STL[it.st]||""}">${esc(it.st)}</span> <span class="chip">${esc(it.src)}</span></div>
-        <div class="note" style="margin:2px 0 6px">${esc([it.qty?it.qty+(specOf(it.kind)==="bat"?" blok":" ədəd"):"",it.why].filter(Boolean).join(" · "))}</div>
+        <div class="note" style="margin:2px 0 6px">${esc([it.qty?it.qty+(specOf(it.kind)==="bat"?" blok":" "+unitOf(it.kind)):"",it.why].filter(Boolean).join(" · "))}</div>
         <div class="seg">${[["done","Dəyişdirildi"],["stay","Qaldı"],["later","Sonraya"],["drop","Lazım deyil"]].map(([v,l])=>`<button type="button" data-udec="${i}:${v}" aria-pressed="${d===v}">${l}</button>`).join("")}</div>
-        ${d==="done"&&pi>=0?`<div class="grid2" style="margin-top:8px">${fld(`parts.${pi}.qty`,specOf(it.kind)==="bat"?"Neçə blok dəyişdi":"Say",{n:1})}<span class="note" style="align-self:end">sənəddə: ${esc(it.qty||"—")}${left>0?" · <b>qalır: "+left+"</b> (Yararsız siyahısında)":""}</span></div>`:""}${d==="drop"?'<p class="note" style="margin:6px 0 0">Hesabatda göstərilmir.</p>':""}</div>`}).join(""):'<p class="note" style="margin:0">Bu sənəddə yararsız / dəyişdirilməli detal yoxdur.</p>'}</div>`:""}`}
+        ${d==="done"&&pi>=0?`<div class="grid2" style="margin-top:8px">${fld(`parts.${pi}.qty`,specOf(it.kind)==="bat"?"Neçə blok dəyişdi":specOf(it.kind)==="flu"?"Miqdarı, litr":"Say",{n:1})}<span class="note" style="align-self:end">sənəddə: ${esc(it.qty||"—")}${left>0?" · <b>qalır: "+left+"</b> (Yararsız siyahısında)":""}</span></div>`:""}${d==="drop"?'<p class="note" style="margin:6px 0 0">Hesabatda göstərilmir.</p>':""}</div>`}).join(""):'<p class="note" style="margin:0">Bu sənəddə yararsız / dəyişdirilməli detal yoxdur.</p>'}</div>`:""}`}
   function aUsrc(){const b=document.getElementById("usLoad");if(b)b.onclick=()=>{const U=ux();U.src?reload():load()};
     const f=document.getElementById("f-x-upd-doc");if(f)f.addEventListener("change",()=>{const U=ux();if(S(f.value)&&(!U.src||S(U.src.repno).toUpperCase()!==S(f.value).toUpperCase()))setTimeout(load,60)});
     const sd=document.getElementById("usDev");if(sd)sd.onchange=async()=>{const U=ux();U.src.di=+sd.value;let R;try{R=await fetchSrc(U.src.id)}catch(e){toast("İnternet lazımdır");return}U.dec={};(state.cur.bad||[]).splice(0,(state.cur.bad||[]).length,...(state.cur.bad||[]).filter(b=>!(b&&b.from)));state.cur.parts=(state.cur.parts||[]).filter(p=>!(p&&p.from));refresh(U,realOf(R))};
@@ -5682,7 +5696,7 @@ window.ZSREPL=(function(){
     return `<div class="card" style="margin:0 0 10px;padding:10px;box-shadow:none"><div class="note" style="margin:0 0 6px"><b>${i+1}-ci detal</b>${b.from?' · <span class="chip">sənəddən</span>':""}${b.dec==="later"?' · <span class="chip warn">sonraya</span>':""}</div>
       ${chips("data-bk",i,b.kind)}
       <div class="grid2">${fld(`bad.${i}.name`,"Detal (ad / model)")}${fld(`bad.${i}.st`,"Vəziyyət",{sel:["Yararsız","Dəyişdirilməli"]})}</div>
-      <div class="${sp==="bat"?"grid3":"grid2"}">${sp==="bat"?grpSel(`bad.${i}.grp`,b.grp):""}${fld(`bad.${i}.qty`,sp==="bat"?"Blok sayı":"Say",{n:1})}${fld(`bad.${i}.code`,"Kod / Part №")}</div>
+      <div class="${sp==="bat"?"grid3":"grid2"}">${sp==="bat"?grpSel(`bad.${i}.grp`,b.grp):""}${fld(`bad.${i}.qty`,sp==="bat"?"Blok sayı":sp==="flu"?"Miqdarı, litr":"Say",{n:1})}${fld(`bad.${i}.code`,"Kod / Part №")}</div>
       ${fld(`bad.${i}.note`,"Səbəb / qeyd")}<div class="actions" style="margin:0"><button class="btn sm danger" data-delbd="${i}">Sil</button></div></div>`}
   function ubad(){const r=state.cur,L=r.bad||[];
     return `<h2 class="sec">Yararsız / dəyişdirilməli detallar</h2><p class="hint">Bu dəfə dəyişdirilməyən, amma yararsız və ya dəyişdirilməli olan detallar. Sənəddən qalanlar avtomatik düşür; əlavə detalı özünüz yaza bilərsiniz. Qüsur aktı və qiymət təklifi üçün istifadə olunur.</p>
@@ -5698,13 +5712,13 @@ window.ZSREPL=(function(){
     const rows=P.map((p,j)=>{const sp=specOf(p.kind),cat=esc(t(p.kind||"Hissə"))+(sp==="bat"&&S(p.grp)?`<br><small>${t("Qrup")} ${esc(p.grp)}</small>`:""),
       sub=[S(p.code)?t("Kod / Part №")+": "+esc(p.code):"",S(p.spec)?esc(p.spec):"",sp==="bat"?t("quraşdırma tarixi")+": "+esc(fmtDate(S(p.inst)||sd)):"",S(p.warr)&&num(p.warr)?"":""].filter(Boolean).join(" · "),
       sn=sp==="bat"?(S(p.newsn)?t("yeni")+": "+esc(S(p.newsn).split(/\n+/).filter(Boolean).join(", ")):""):[S(p.oldsn),S(p.newsn)].some(Boolean)?esc(S(p.oldsn)||"—")+" → "+esc(S(p.newsn)||"—"):"";
-      return `<tr class="r-part"><td class="c">${j+1}</td><td>${cat}</td><td>${ex(p.name||p.kind)}${sub?`<br><small>${sub}</small>`:""}${p.own?`<br><small>${t("Müştəriyə aiddir")}</small>`:""}${p.note?`<br><small>${ex(p.note)}</small>`:""}</td><td class="c">${esc(p.qty||"")}${sp==="bat"&&S(p.qty)?" "+t("blok"):""}</td>${anySn?`<td class="c">${sn}</td>`:""}<td class="c">${num(p.warr)?esc(p.warr)+" "+t("ay"):""}</td></tr>`}).join("");
+      return `<tr class="r-part"><td class="c">${j+1}</td><td>${cat}</td><td>${ex(p.name||p.kind)}${sub?`<br><small>${sub}</small>`:""}${p.own?`<br><small>${t("Müştəriyə aiddir")}</small>`:""}${p.note?`<br><small>${ex(p.note)}</small>`:""}</td><td class="c">${esc(p.qty||"")}${sp==="bat"&&S(p.qty)?" "+t("blok"):sp==="flu"&&S(p.qty)?" "+t("litr"):""}</td>${anySn?`<td class="c">${sn}</td>`:""}<td class="c">${num(p.warr)?esc(p.warr)+" "+t("ay"):""}</td></tr>`}).join("");
     return W(head("Dəyişdirilən hissələr")+`<table><tr><th>#</th><th style="text-align:left">${t("Kateqoriya")}</th><th style="text-align:left">${t("Ad / model")}</th><th>${t("Say")}</th>${anySn?`<th>${t("Köhnə S/N")} → ${t("Yeni S/N")}</th>`:""}<th>${t("Zəmanət")}</th></tr>${rows}</table>`)}
   function pdfGroups(V,P,W,head){const G=groupRows(V,P);if(!G)return "";const sd=G.sd;
     return W(head("Akkumulyator qrupları")+`<table><tr><th style="text-align:left">${t("Qrup")}</th><th>${t("Cəmi blok")}</th><th style="text-align:left">${t("Quraşdırma tarixi")}</th><th>${t("Dəyişdirildi")}</th><th>${t("Köhnə qaldı")}</th><th>${t("Köhnə blokların yaşı")}</th></tr>${G.rows.map(r=>{const y=r.old&&r.left>0?yearsBetween(r.old,sd):null;
       return `<tr${r.rep?' class="r-part"':""}><td>${t("Qrup")} ${r.s}${r.brand?`<br><small>${esc(r.brand)}</small>`:""}</td><td class="c">${r.per||""}</td><td>${dateTxt(r,sd,t)}</td><td class="c">${r.rep||"—"}</td><td class="c">${r.per?r.left:""}</td><td class="c">${y!==null&&y>0?y.toFixed(1)+" "+t("il"):""}</td></tr>`}).join("")}</table>`)}
   function pdfBad(BD,W,head){const ex=v=>esc(ft(v||"")),kc=BD.some(x=>S(x.kind)||S(x.st));
-    return W(head("Yararsız / dəyişdirilməli detallar")+`<table><tr><th>#</th>${kc?`<th style="text-align:left">${t("Kateqoriya")}</th>`:""}<th style="text-align:left">${t("Detal")}</th><th>${t("Kod / Part №")}</th><th>${t("Say")}</th>${kc?`<th>${t("Vəziyyət")}</th>`:""}<th style="text-align:left">${t("Səbəb / qeyd")}</th></tr>${BD.map((x,j)=>`<tr class="r-bad"><td class="c">${j+1}</td>${kc?`<td>${ex(x.kind)}${specOf(x.kind)==="bat"&&S(x.grp)?`<br><small>${t("Qrup")} ${esc(x.grp)}</small>`:""}</td>`:""}<td>${ex(x.name)}</td><td class="c">${esc(x.code||"")}</td><td class="c">${esc(x.qty||"")}${specOf(x.kind)==="bat"&&S(x.qty)?" "+t("blok"):""}</td>${kc?`<td class="c">${esc(t(x.st||""))}${x.dec==="later"?`<br><small>${t("növbəti servisdə")}</small>`:""}</td>`:""}<td>${ex(x.note)}</td></tr>`).join("")}</table>`)}
+    return W(head("Yararsız / dəyişdirilməli detallar")+`<table><tr><th>#</th>${kc?`<th style="text-align:left">${t("Kateqoriya")}</th>`:""}<th style="text-align:left">${t("Detal")}</th><th>${t("Kod / Part №")}</th><th>${t("Say")}</th>${kc?`<th>${t("Vəziyyət")}</th>`:""}<th style="text-align:left">${t("Səbəb / qeyd")}</th></tr>${BD.map((x,j)=>`<tr class="r-bad"><td class="c">${j+1}</td>${kc?`<td>${ex(x.kind)}${specOf(x.kind)==="bat"&&S(x.grp)?`<br><small>${t("Qrup")} ${esc(x.grp)}</small>`:""}</td>`:""}<td>${ex(x.name)}</td><td class="c">${esc(x.code||"")}</td><td class="c">${esc(x.qty||"")}${specOf(x.kind)==="bat"&&S(x.qty)?" "+t("blok"):specOf(x.kind)==="flu"&&S(x.qty)?" "+t("litr"):""}</td>${kc?`<td class="c">${esc(t(x.st||""))}${x.dec==="later"?`<br><small>${t("növbəti servisdə")}</small>`:""}</td>`:""}<td>${ex(x.note)}</td></tr>`).join("")}</table>`)}
   /* ---------- wiring ---------- */
   function init(){
     try{const _t=tabsFor;tabsFor=function(){const L=_t.apply(this,arguments);try{if(SVC_PROF(state.rep)==="upd"){const o=[];L.forEach(x=>{o.push(x);if(x[0]==="ups")o.push(["usrc","Sənəd"]);if(x[0]==="upd")o.push(["ubad","Yararsız"])});return o}}catch(e){}return L}}catch(e){console.log("zsupd tabs",e)}
@@ -5713,11 +5727,11 @@ window.ZSREPL=(function(){
     document.addEventListener("input",e=>{const p=e.target.dataset&&e.target.dataset.path,m=p&&/^parts\.(\d+)\./.exec(p);if(!m||!state.cur||locked())return;const x=(state.cur.parts||[])[+m[1]];if(x)fixName(x)});
     document.addEventListener("change",e=>{const p=e.target.dataset&&e.target.dataset.path;if(!p||!state.cur||locked()||!(state.tab==="upd"||state.tab==="usrc"))return;
       if(/^parts\.\d+\.(qty|grp|inst)$/.test(p)){const x=(state.cur.parts||[])[+p.split(".")[1]];if(x)fixName(x);try{syncRem(ux())}catch(e){}setTimeout(()=>{const y=window.scrollY;renderEditor();window.scrollTo(0,y)},0)}});
-    try{Object.assign(DICT.en,{"Kateqoriya":"Category","Qrup":"Group","Cəmi blok":"Total blocks","Quraşdırma tarixi":"Install date","Dəyişdirildi":"Replaced","Köhnə qaldı":"Old left","Köhnə blokların yaşı":"Age of old blocks","Akkumulyator qrupları":"Battery groups","blok":"blocks","yeni":"new","il":"yr","quraşdırma tarixi":"install date","Vəziyyət":"Condition","Yararsız":"Unusable","Dəyişdirilməli":"To be replaced","növbəti servisdə":"at next service","Köhnə S/N":"Old S/N","Yeni S/N":"New S/N","Hissə":"Part"});
-      Object.assign(DICT.ru,{"Kateqoriya":"Категория","Qrup":"Группа","Cəmi blok":"Всего блоков","Quraşdırma tarixi":"Дата установки","Dəyişdirildi":"Заменено","Köhnə qaldı":"Старых осталось","Köhnə blokların yaşı":"Возраст старых блоков","Akkumulyator qrupları":"Группы аккумуляторов","blok":"блоков","yeni":"новые","il":"лет","quraşdırma tarixi":"дата установки","Vəziyyət":"Состояние","Yararsız":"Негоден","Dəyişdirilməli":"Подлежит замене","növbəti servisdə":"при следующем ТО","Köhnə S/N":"Старый S/N","Yeni S/N":"Новый S/N","Hissə":"Деталь"})}catch(e){}}
+    try{Object.assign(DICT.en,{"Kateqoriya":"Category","Qrup":"Group","Cəmi blok":"Total blocks","Quraşdırma tarixi":"Install date","Dəyişdirildi":"Replaced","Köhnə qaldı":"Old left","Köhnə blokların yaşı":"Age of old blocks","Akkumulyator qrupları":"Battery groups","Generatorun AVR kartı":"Generator AVR card","blok":"blocks","litr":"L","yeni":"new","il":"yr","quraşdırma tarixi":"install date","Vəziyyət":"Condition","Yararsız":"Unusable","Dəyişdirilməli":"To be replaced","növbəti servisdə":"at next service","Köhnə S/N":"Old S/N","Yeni S/N":"New S/N","Hissə":"Part"});
+      Object.assign(DICT.ru,{"Kateqoriya":"Категория","Qrup":"Группа","Cəmi blok":"Всего блоков","Quraşdırma tarixi":"Дата установки","Dəyişdirildi":"Заменено","Köhnə qaldı":"Старых осталось","Köhnə blokların yaşı":"Возраст старых блоков","Akkumulyator qrupları":"Группы аккумуляторов","Generatorun AVR kartı":"Плата AVR генератора","blok":"блоков","litr":"л","yeni":"новые","il":"лет","quraşdırma tarixi":"дата установки","Vəziyyət":"Состояние","Yararsız":"Негоден","Dəyişdirilməli":"Подлежит замене","növbəti servisdə":"при следующем ТО","Köhnə S/N":"Старый S/N","Yeni S/N":"Новый S/N","Hissə":"Деталь"})}catch(e){}}
   /* every battery group fully replaced (or the whole set) in a replacement report → the old install date no longer matters */
   function allReplaced(V){try{if(!updHasBat())return false;const U=(V.x||{}).upd||{};if(U.newBat)return true;const G=groupRows(V,V.parts||[]);return !!(G&&G.per&&G.rows.length&&G.rows.every(r=>r.rep>=r.per))}catch(e){return false}}
-  return {init,allReplaced,specOf,kinds,groupRows,pdfParts,pdfGroups,pdfBad,srcItems,fixName,_t:{applyDec,mkPart,mkBad}}})();
+  return {init,allReplaced,specOf,catFor,unitOf,kinds,groupRows,pdfParts,pdfGroups,pdfBad,srcItems,fixName,_t:{applyDec,mkPart,mkBad}}})();
 (function(){const go=()=>{try{ZSREPL.init()}catch(e){console.log("zsupd init",e)}};if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",go);else go()})();
 </script>
 <script>/* ZUVAND — QR kod oxuyucu (internetsiz, kitabxanasız): şəkildən (kamera kadrı) QR kodu tapır və mətni qaytarır.
