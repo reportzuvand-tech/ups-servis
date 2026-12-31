@@ -1,1 +1,1 @@
-{"v": 2026122901, "notes": "Hissələrin sahələri növünə uyğunlaşdırıldı: yağ və antifriz litrlə, filtr və qayışda S/N yoxdur; generatora aid olmayan hissələr siyahıdan çıxarıldı", "files": {"ups": "index.html"}}
+{"v": 2026123101, "notes": "UPS Tuner ölçmə faylı (MEASUREMENT.TXT) cihaz bölməsindən yüklənir və ölçmələri özü doldurur (APC / MGE Galaxy)", "files": {"ups": "index.html"}}
